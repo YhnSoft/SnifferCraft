@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:block/block",
+  "credit": "Made with Blockbench",
+  "textures": {
+    "0": "sniffercraft:block/alchemy_table",
+    "1": "sniffercraft:block/sniffer_incubator_empty",
+    "particle": "sniffercraft:block/alchemy_table"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#0", "cullface": "north" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#0", "cullface": "east" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#0", "cullface": "south" },
+        "west": { "uv": [0, 0, 16, 16], "texture": "#0", "cullface": "west" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#1", "cullface": "up" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#1", "cullface": "down" }
+      }
+    }
+  ]
+}

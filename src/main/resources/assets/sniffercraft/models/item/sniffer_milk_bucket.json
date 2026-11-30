@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/bucket",
+    "layer1": "sniffercraft:item/sniffer_milk_overlay"
+  },
+  "overrides": [
+    {
+      "predicate": { "sniffercraft:compound": 1 },
+      "model": "sniffercraft:item/sniffer_compound_bucket"
+    }
+  ]
+}

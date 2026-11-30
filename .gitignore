@@ -1,0 +1,28 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+
+# local development-only mod jars (e.g. Mekanism as an FE provider)
+libs
+
+# Files from Forge MDK
+forge*changelog.txt

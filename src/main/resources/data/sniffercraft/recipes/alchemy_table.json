@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["LRL", "GCG", "GGG"],
+  "key": {
+    "L": { "item": "minecraft:glass" },
+    "R": { "item": "minecraft:redstone" },
+    "G": { "item": "minecraft:gold_ingot" },
+    "C": { "item": "minecraft:cauldron" }
+  },
+  "result": { "item": "sniffercraft:alchemy_table" }
+}

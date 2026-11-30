@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "sniffercraft:block/sniffer_incubator",
+    "bottom": "sniffercraft:block/sniffer_incubator_empty",
+    "top": "sniffercraft:block/sniffer_incubator_top"
+  }
+}

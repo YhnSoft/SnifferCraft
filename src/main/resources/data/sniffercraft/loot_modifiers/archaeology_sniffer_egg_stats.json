@@ -1,0 +1,9 @@
+{
+  "type": "sniffercraft:archaeology_sniffer_egg_stats",
+  "conditions": [
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:archaeology/ocean_ruin_warm"
+    }
+  ]
+}

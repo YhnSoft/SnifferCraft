@@ -1,0 +1,8 @@
+{
+  "mappings": {
+    "cn/yhnsoft/mixin/SnifferBreedingMixin": {
+      "spawnChildFromBreeding": "Lnet/minecraft/world/entity/animal/sniffer/Sniffer;m_27563_(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;)V",
+      "Lnet/minecraft/server/level/ServerLevel;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z": "Lnet/minecraft/server/level/ServerLevel;m_7967_(Lnet/minecraft/world/entity/Entity;)Z"
+    }
+  }
+}
