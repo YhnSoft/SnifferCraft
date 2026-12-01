@@ -1,5 +1,7 @@
 package cn.yhnsoft.sniffer;
 
+import cn.yhnsoft.GameplayConfig;
+import cn.yhnsoft.MaterialConfig;
 import cn.yhnsoft.SnifferCraft;
 import com.mojang.serialization.Codec;
 import java.util.List;
@@ -32,6 +34,7 @@ import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -49,9 +52,6 @@ public final class SnifferTraits {
     /** How often an egg in a player's inventory is checked for missing traits, in ticks. */
     private static final int DEFAULT_TRAIT_INTERVAL = 20;
     private static final String SALAD_FED = "SnifferCraftTorchflowerSaladFed";
-    private static final int VANILLA_BABY_TICKS = 24_000;
-    private static final int VANILLA_BREEDING_COOLDOWN = 6_000;
-    private static final int MIN_GROWTH_TICKS = 5 * 20;
 
     private static final DeferredRegister<Codec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, SnifferCraft.MODID);
@@ -71,7 +71,7 @@ public final class SnifferTraits {
             return;
         }
         SnifferStats stats = heldStats(event.getEntity());
-        if (stats == null) stats = SnifferStats.VANILLA;
+        if (stats == null) stats = SnifferStats.defaults();
         PlacedEggStats.get(level).remember(event.getPos(), stats);
         SnifferEggNetwork.update(level, event.getPos(), stats);
     }
@@ -94,7 +94,7 @@ public final class SnifferTraits {
     /** Writes the default 1/1/1 onto any sniffer egg that does not carry traits yet. */
     private static void giveDefaultTraits(ItemStack stack) {
         if (stack.is(Items.SNIFFER_EGG) && SnifferStats.fromItem(stack) == null) {
-            SnifferStats.VANILLA.writeToItem(stack);
+            SnifferStats.defaults().writeToItem(stack);
         }
     }
 
@@ -137,7 +137,9 @@ public final class SnifferTraits {
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            SnifferEggNetwork.syncGameplayConfig(player);
             SnifferEggNetwork.syncDimension(player, player.serverLevel());
+            MaterialConfig.warnOnLogin(player);
         }
     }
 
@@ -162,52 +164,74 @@ public final class SnifferTraits {
             SnifferEggNetwork.remove(level, sniffer.blockPosition());
         }
         // Every sniffer carries the three values; an egg without data hatches as plain 1/1/1.
-        SnifferStats newborn = stats == null ? SnifferStats.VANILLA : stats;
+        SnifferStats newborn = stats == null ? SnifferStats.defaults() : stats;
         newborn.writeToEntity(sniffer);
-        applyGrowth(sniffer, newborn.growthSpeed());
+        if (GameplayConfig.TRAITS_ENABLED.get() && (stats != null || sniffer.getAge() == -24_000)) {
+            sniffer.setAge(-growthDuration(GameplayConfig.BABY_TICKS.get(), newborn.growthSpeed()));
+        }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onFeedSaladAt(PlayerInteractEvent.EntityInteractSpecific event) {
+        feedSalad(event, event.getTarget());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onFeedSalad(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof Sniffer sniffer) || !sniffer.isAlive()
+        feedSalad(event, event.getTarget());
+    }
+
+    private static void feedSalad(PlayerInteractEvent event, Entity target) {
+        if (!GameplayConfig.TRAITS_ENABLED.get() || !GameplayConfig.SALAD_ENABLED.get()
+                || !(target instanceof Sniffer sniffer) || !sniffer.isAlive()
                 || !event.getItemStack().is(SnifferCraft.TORCHFLOWER_SALAD.get())) {
             return;
         }
-        InteractionResult result = InteractionResult.SUCCESS;
-        if (!event.getLevel().isClientSide) {
-            var data = sniffer.getPersistentData();
-            if (data.getBoolean(SALAD_FED)) {
-                result = InteractionResult.FAIL;
-            } else {
-                data.putBoolean(SALAD_FED, true);
-                Player player = event.getEntity();
-                if (!player.getAbilities().instabuild) {
-                    player.setItemInHand(event.getHand(), ItemUtils.createFilledResult(event.getItemStack(), player,
-                            new ItemStack(Items.BOWL)));
-                }
-                sniffer.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
-                result = InteractionResult.CONSUME;
-            }
-        }
-        event.setCancellationResult(result);
+        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
         event.setCanceled(true);
+        if (event.getLevel().isClientSide) return;
+
+        Player player = event.getEntity();
+        var data = sniffer.getPersistentData();
+        boolean canEnterLove = sniffer.getAge() == 0 && sniffer.canFallInLove();
+        if (data.getBoolean(SALAD_FED) && !canEnterLove) {
+            player.displayClientMessage(Component.translatable("message.sniffercraft.torchflower_salad.already_fed"), true);
+            return;
+        }
+
+        data.putBoolean(SALAD_FED, true);
+        if (!player.getAbilities().instabuild) {
+            player.setItemInHand(event.getHand(), ItemUtils.createFilledResult(event.getItemStack(), player,
+                    new ItemStack(Items.BOWL)));
+        }
+        sniffer.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
+        if (canEnterLove) {
+            sniffer.setInLove(player);
+        }
+        String message = canEnterLove ? "message.sniffercraft.torchflower_salad.in_love"
+                : "message.sniffercraft.torchflower_salad.fed";
+        player.displayClientMessage(Component.translatable(message), true);
     }
 
     /** Attaches inherited traits to the vanilla breeding egg before it can be picked up. */
     public static boolean spawnBreedingEgg(ServerLevel level, Sniffer first, Sniffer second, ItemEntity egg) {
+        if (!GameplayConfig.TRAITS_ENABLED.get()) return level.addFreshEntity(egg);
         var firstData = first.getPersistentData();
         var secondData = second.getPersistentData();
-        int fedParents = (firstData.getBoolean(SALAD_FED) ? 1 : 0) + (secondData.getBoolean(SALAD_FED) ? 1 : 0);
+        int fedParents = GameplayConfig.SALAD_ENABLED.get()
+                ? (firstData.getBoolean(SALAD_FED) ? 1 : 0) + (secondData.getBoolean(SALAD_FED) ? 1 : 0) : 0;
         SnifferStats firstStats = SnifferStats.ofEntity(first);
         SnifferStats secondStats = SnifferStats.ofEntity(second);
         var random = first.getRandom();
-        inheritEgg(level, egg.getItem(), firstStats, secondStats, random, fedParents);
+        ItemStack inherited = egg.getItem().copy();
+        inheritEgg(level, inherited, firstStats, secondStats, random, fedParents);
+        egg.setItem(inherited);
         if (!level.addFreshEntity(egg)) return false;
 
         firstData.remove(SALAD_FED);
         secondData.remove(SALAD_FED);
-        applyGrowth(first, firstStats.growthSpeed());
-        applyGrowth(second, secondStats.growthSpeed());
+        first.setAge(growthDuration(GameplayConfig.BREED_TICKS.get(), firstStats.growthSpeed()));
+        second.setAge(growthDuration(GameplayConfig.BREED_TICKS.get(), secondStats.growthSpeed()));
         for (int i = 1; i < firstStats.eggsPerBreeding(); i++) {
             ItemStack extra = new ItemStack(Items.SNIFFER_EGG);
             inheritEgg(level, extra, firstStats, secondStats, random, fedParents);
@@ -227,39 +251,38 @@ public final class SnifferTraits {
 
     @SubscribeEvent
     public static void onSnifferTick(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Sniffer sniffer) || sniffer.level().isClientSide) {
+        if (!GameplayConfig.TRAITS_ENABLED.get()
+                || !(event.getEntity() instanceof Sniffer sniffer) || sniffer.level().isClientSide) {
             return;
         }
         SnifferStats stats = SnifferStats.ofEntity(sniffer);
-        if (stats.isVanilla()) {
-            return;
-        }
         applyGrowth(sniffer, stats.growthSpeed());
         applyProduction(sniffer, stats.productionSpeed());
     }
 
     /** Caps the vanilla timer at the trait's duration, leaving the one tick countdown to vanilla. */
     private static void applyGrowth(Sniffer sniffer, int growthSpeed) {
-        if (growthSpeed <= SnifferStats.MINIMUM) return;
         int age = sniffer.getAge();
         if (age < 0) {
-            int minAge = -growthDuration(VANILLA_BABY_TICKS, growthSpeed);
+            int minAge = -growthDuration(GameplayConfig.BABY_TICKS.get(), growthSpeed);
             if (age < minAge) sniffer.setAge(minAge);
         } else if (age > 0) {
-            int maxAge = growthDuration(VANILLA_BREEDING_COOLDOWN, growthSpeed);
+            int maxAge = growthDuration(GameplayConfig.BREED_TICKS.get(), growthSpeed);
             if (age > maxAge) sniffer.setAge(maxAge);
         }
     }
 
-    private static int growthDuration(int vanillaTicks, int speed) {
-        int remaining = SnifferStats.MAXIMUM - speed;
-        int range = SnifferStats.MAXIMUM - SnifferStats.MINIMUM;
-        return MIN_GROWTH_TICKS + (vanillaTicks - MIN_GROWTH_TICKS) * remaining / (range * speed);
+    private static int growthDuration(int baseTicks, int speed) {
+        int max = GameplayConfig.TRAIT_MAX.get();
+        if (speed <= 1 || max <= 1) return baseTicks;
+        int shortest = Math.min(baseTicks, GameplayConfig.GROWTH_MIN.get());
+        long remaining = Math.max(0, max - speed);
+        return shortest + (int) ((baseTicks - shortest) * remaining / ((long) (max - 1) * speed));
     }
 
     /** The dig cooldown lives in a brain memory ticked by vanilla, so shortening its timer digs sooner. */
     private static void applyProduction(Sniffer sniffer, int productionSpeed) {
-        int extra = productionSpeed - 1;
+        int extra = (productionSpeed - 1) * GameplayConfig.PRODUCTION_SCALE.get();
         if (extra <= 0) {
             return;
         }

@@ -1,9 +1,7 @@
 package cn.yhnsoft.separator;
 
 import cn.yhnsoft.sniffer.SnifferProducts;
-import cn.yhnsoft.sniffer.SnifferStats;
 import java.util.function.IntSupplier;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -11,7 +9,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -34,8 +31,11 @@ public final class MilkSeparatorMenu extends AbstractContainerMenu {
     private final DataSlot outputAmount;
     private final DataSlot energy;
     private final DataSlot processTicks;
+    private final DataSlot processDuration;
     private final DataSlot inputProductLow;
     private final DataSlot inputProductHigh;
+    private final DataSlot outputProductLow;
+    private final DataSlot outputProductHigh;
 
     MilkSeparatorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
@@ -68,13 +68,12 @@ public final class MilkSeparatorMenu extends AbstractContainerMenu {
         outputAmount = addSyncedValue(machine == null ? null : machine::getOutputAmount);
         energy = addSyncedValue(machine == null ? null : machine::getEnergyStored);
         processTicks = addSyncedValue(machine == null ? null : machine::getProcessTicks);
-        // Container data values travel as shorts, but item IDs may exceed that range in modpacks.
-        inputProductLow = addSyncedValue(machine == null ? null : () -> inputProductId(machine) & 0xFFFF);
-        inputProductHigh = addSyncedValue(machine == null ? null : () -> inputProductId(machine) >>> Short.SIZE);
-    }
-
-    private static int inputProductId(MilkSeparatorBlockEntity machine) {
-        return BuiltInRegistries.ITEM.getId(SnifferProducts.separationItem(machine.getInputProduct()));
+        processDuration = addSyncedValue(machine == null ? null : machine::getProcessDuration);
+        // Container data packets carry shorts, while modded item registry IDs can be wider.
+        inputProductLow = addSyncedValue(machine == null ? null : () -> SnifferProducts.productCode(machine.getInputProduct()) & 0xFFFF);
+        inputProductHigh = addSyncedValue(machine == null ? null : () -> SnifferProducts.productCode(machine.getInputProduct()) >>> Short.SIZE);
+        outputProductLow = addSyncedValue(machine == null ? null : () -> SnifferProducts.productCode(machine.getOutputProduct()) & 0xFFFF);
+        outputProductHigh = addSyncedValue(machine == null ? null : () -> SnifferProducts.productCode(machine.getOutputProduct()) >>> Short.SIZE);
     }
 
     private DataSlot addSyncedValue(@Nullable IntSupplier source) {
@@ -86,13 +85,20 @@ public final class MilkSeparatorMenu extends AbstractContainerMenu {
 
     public int getInputAmount() { return inputAmount.get(); }
     ResourceLocation getInputProduct() {
-        int id = (inputProductHigh.get() & 0xFFFF) << Short.SIZE | (inputProductLow.get() & 0xFFFF);
-        var item = BuiltInRegistries.ITEM.byId(id);
-        return item == Items.AIR ? SnifferStats.DEFAULT_PRODUCT : BuiltInRegistries.ITEM.getKey(item);
+        return decodeProduct(inputProductLow, inputProductHigh);
     }
     public int getOutputAmount() { return outputAmount.get(); }
+    ResourceLocation getOutputProduct() {
+        return decodeProduct(outputProductLow, outputProductHigh);
+    }
     int getEnergyStored() { return energy.get(); }
     int getProcessTicks() { return processTicks.get(); }
+    int getProcessDuration() { return Math.max(1, processDuration.get()); }
+
+    private static ResourceLocation decodeProduct(DataSlot low, DataSlot high) {
+        int code = (high.get() & 0xFFFF) << Short.SIZE | (low.get() & 0xFFFF);
+        return SnifferProducts.productFromCode(code);
+    }
 
     @Override public boolean stillValid(Player player) {
         if (machine == null) return true;

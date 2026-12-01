@@ -1,5 +1,6 @@
 package cn.yhnsoft.alchemy;
 
+import cn.yhnsoft.GameplayConfig;
 import cn.yhnsoft.SnifferCraft;
 import cn.yhnsoft.SnifferMilk;
 import cn.yhnsoft.sniffer.SnifferProducts;
@@ -30,6 +31,7 @@ public final class AlchemyTableScreen extends AbstractContainerScreen<AlchemyTab
     private static final int TANK_WIDTH = 9;
     private static final int TANK_HEIGHT = 48;
     private static final int TANK_OFFSET = 12;
+    private Button craftButton;
 
     private AlchemyTableScreen(AlchemyTableMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -46,10 +48,21 @@ public final class AlchemyTableScreen extends AbstractContainerScreen<AlchemyTab
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.translatable(GUI + "craft"), button ->
+        craftButton = addRenderableWidget(Button.builder(Component.translatable(GUI + "craft"), button ->
                         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, AlchemyTableMenu.CRAFT_BUTTON))
                 .bounds(leftPos + 111, topPos + 84, 58, 17)
                 .build());
+        updateCraftButton();
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        updateCraftButton();
+    }
+
+    private void updateCraftButton() {
+        craftButton.active = GameplayConfig.ALCHEMY_ENABLED.get() && GameplayConfig.ALCHEMY_BUTTON.get();
     }
 
     @Override
@@ -63,7 +76,8 @@ public final class AlchemyTableScreen extends AbstractContainerScreen<AlchemyTab
             int x = AlchemyTableMenu.FIRST_SLOT_X + tank * AlchemyTableMenu.INPUT_STEP;
             String side = AlchemyTableBlockEntity.INPUT_SIDES[tank].getName();
             drawLabel(graphics, GUI + "side_short." + side, x + 2);
-            drawTank(graphics, x - TANK_OFFSET, menu.inputAmount(tank), dyeColor(menu.inputDye(tank)));
+            int dye = SnifferProducts.dyeIndex(menu.inputProduct(tank));
+            drawTank(graphics, x - TANK_OFFSET, menu.inputAmount(tank), dyeColor(dye));
             drawSlotPair(graphics, x);
         }
         drawLabel(graphics, GUI + "output", AlchemyTableMenu.OUTPUT_SLOT_X + 2);
@@ -93,8 +107,8 @@ public final class AlchemyTableScreen extends AbstractContainerScreen<AlchemyTab
         graphics.fill(left, top, left + TANK_WIDTH - 1, bottom - 1, 0xFF665C70);
         graphics.fill(left + 1, top + 1, left + TANK_WIDTH - 1, bottom - 1, 0xFF322935);
         if (amount > 0) {
-            int height = (Math.min(amount, AlchemyTableBlockEntity.CAPACITY) * (TANK_HEIGHT - 2)
-                    + AlchemyTableBlockEntity.CAPACITY - 1) / AlchemyTableBlockEntity.CAPACITY;
+            int capacity = GameplayConfig.ALCHEMY_TANK.get();
+            int height = (Math.min(amount, capacity) * (TANK_HEIGHT - 2) + capacity - 1) / capacity;
             graphics.fill(left + 1, bottom - 1 - height, left + TANK_WIDTH - 1, bottom - 1, color);
         }
     }
@@ -118,9 +132,8 @@ public final class AlchemyTableScreen extends AbstractContainerScreen<AlchemyTab
                 String side = AlchemyTableBlockEntity.INPUT_SIDES[tank].getName();
                 List<Component> tooltip = new ArrayList<>();
                 tooltip.add(Component.translatable(GUI + "side." + side));
-                int dye = menu.inputDye(tank);
-                if (dye >= 0 && dye < SnifferProducts.dyeCount()) {
-                    tooltip.add(SnifferMilk.getFluidName(SnifferProducts.dyeProduct(dye)));
+                if (menu.inputAmount(tank) > 0) {
+                    tooltip.add(SnifferMilk.getFluidName(menu.inputProduct(tank)));
                 }
                 tooltip.add(volume(menu.inputAmount(tank)));
                 graphics.renderTooltip(font, tooltip, Optional.empty(), mouseX, mouseY);
@@ -156,6 +169,6 @@ public final class AlchemyTableScreen extends AbstractContainerScreen<AlchemyTab
     }
 
     private static Component volume(int amount) {
-        return Component.translatable(GUI + "volume", amount, AlchemyTableBlockEntity.CAPACITY);
+        return Component.translatable(GUI + "volume", amount, GameplayConfig.ALCHEMY_TANK.get());
     }
 }

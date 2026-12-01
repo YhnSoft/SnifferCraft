@@ -46,7 +46,7 @@ public final class SnifferCommands {
     }
 
     private static IntegerArgumentType traitArgument() {
-        return IntegerArgumentType.integer(SnifferStats.MINIMUM, SnifferStats.MAXIMUM);
+        return IntegerArgumentType.integer(1, 10_000);
     }
 
     private static int giveEgg(CommandSourceStack source, int yield, int production, int growth)
@@ -59,7 +59,7 @@ public final class SnifferCommands {
             player.drop(egg, false);
         }
         source.sendSuccess(() -> Component.translatable(
-                "commands.sniffercraft.egg.given", yield, production, growth), true);
+                "commands.sniffercraft.egg.given", stats.yield(), stats.productionSpeed(), stats.growthSpeed()), true);
         return 1;
     }
 
@@ -73,12 +73,13 @@ public final class SnifferCommands {
         sniffer.moveTo(player.getX() + player.getLookAngle().x * 2,
                 player.getY(), player.getZ() + player.getLookAngle().z * 2,
                 player.getYRot(), 0);
-        new SnifferStats(yield, production, growth).writeToEntity(sniffer);
+        SnifferStats stats = new SnifferStats(yield, production, growth);
+        stats.writeToEntity(sniffer);
         if (!player.level().addFreshEntity(sniffer)) {
             return 0;
         }
         source.sendSuccess(() -> Component.translatable(
-                "commands.sniffercraft.sniffer.spawned", yield, production, growth), true);
+                "commands.sniffercraft.sniffer.spawned", stats.yield(), stats.productionSpeed(), stats.growthSpeed()), true);
         return 1;
     }
 }

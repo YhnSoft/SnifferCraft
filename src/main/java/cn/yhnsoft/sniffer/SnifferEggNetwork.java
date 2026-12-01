@@ -1,5 +1,6 @@
 package cn.yhnsoft.sniffer;
 
+import cn.yhnsoft.GameplayConfigSync;
 import cn.yhnsoft.SnifferCraft;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -17,7 +18,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /** Synchronizes placed egg traits to clients because vanilla sniffer eggs have no block entity. */
 public final class SnifferEggNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(SnifferCraft.MODID, "egg_traits"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -28,8 +29,13 @@ public final class SnifferEggNetwork {
     public static void register() {
         if (!registered) {
             CHANNEL.registerMessage(0, EggUpdate.class, EggUpdate::encode, EggUpdate::decode, EggUpdate::handle);
+            GameplayConfigSync.register(CHANNEL, 1);
             registered = true;
         }
+    }
+
+    public static void syncGameplayConfig(ServerPlayer player) {
+        GameplayConfigSync.send(CHANNEL, player);
     }
 
     public static void update(ServerLevel level, BlockPos pos, SnifferStats stats) {

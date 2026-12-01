@@ -1,5 +1,8 @@
 package cn.yhnsoft.separator;
 
+import cn.yhnsoft.GameplayConfig;
+import cn.yhnsoft.MachineEnergyStorage;
+import cn.yhnsoft.MachineFluidTank;
 import cn.yhnsoft.SnifferMilk;
 import cn.yhnsoft.sniffer.SnifferProducts;
 import cn.yhnsoft.sniffer.SnifferStats;
@@ -22,9 +25,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.EnergyStorage;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.items.IItemHandler;
@@ -32,14 +35,11 @@ import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuProvider {
-    public static final int TANK_CAPACITY = 8_000;
-    static final int ENERGY_CAPACITY = 32_000;
-    static final int ENERGY_PER_TICK = 16;
-    static final int PROCESS_TICKS = 100;
     private static final int BUCKET_VOLUME = 1_000;
 
     private int processTicks;
-    private final SeparatorEnergy energy = new SeparatorEnergy();
+    private final MachineEnergyStorage energy = new MachineEnergyStorage(GameplayConfig.SEPARATOR_ENERGY::get,
+            () -> GameplayConfig.SEPARATOR_ENABLED.get() ? GameplayConfig.SEPARATOR_RECEIVE.get() : 0, this::setChanged);
     private LazyOptional<IEnergyStorage> energyCapability = LazyOptional.of(() -> energy);
     private final ItemStackHandler items = new ItemStackHandler(5) {
         @Override
@@ -56,12 +56,10 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
             setChanged();
         }
     };
-    private final FluidTank inputTank = new FluidTank(TANK_CAPACITY, MilkSeparatorBlockEntity::isSnifferMilk) {
-        @Override protected void onContentsChanged() { setChanged(); }
-    };
-    private final FluidTank outputTank = new FluidTank(TANK_CAPACITY, MilkSeparatorBlockEntity::isSnifferMilk) {
-        @Override protected void onContentsChanged() { setChanged(); }
-    };
+    private final FluidTank inputTank = new MachineFluidTank(GameplayConfig.SEPARATOR_TANK::get,
+            MilkSeparatorBlockEntity::isSnifferMilk, this::setChanged);
+    private final FluidTank outputTank = new MachineFluidTank(GameplayConfig.SEPARATOR_TANK::get,
+            MilkSeparatorBlockEntity::isSnifferMilk, this::setChanged);
     private ResourceLocation product = SnifferStats.DEFAULT_PRODUCT;
     private LazyOptional<IItemHandler> itemCapability = LazyOptional.of(() -> items);
 
@@ -70,12 +68,15 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
         @Override public FluidStack getFluidInTank(int tank) {
             return tank == 0 ? inputTank.getFluid() : tank == 1 ? outputTank.getFluid() : FluidStack.EMPTY;
         }
-        @Override public int getTankCapacity(int tank) { return tank == 0 || tank == 1 ? TANK_CAPACITY : 0; }
+        @Override public int getTankCapacity(int tank) {
+            return tank == 0 || tank == 1 ? GameplayConfig.SEPARATOR_TANK.get() : 0;
+        }
         @Override public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 && isSnifferMilk(stack) && isCompound(SnifferMilk.getProduct(stack));
+            return GameplayConfig.SEPARATOR_ENABLED.get() && tank == 0 && isSnifferMilk(stack)
+                    && SnifferMilk.getFeedback(stack) == null && canSeparate(SnifferMilk.getProduct(stack));
         }
         @Override public int fill(FluidStack resource, FluidAction action) {
-            if (!isSnifferMilk(resource)) return 0;
+            if (!isFluidValid(0, resource)) return 0;
             return fillInput(SnifferMilk.getProduct(resource), resource.getAmount(), action);
         }
         @Override public FluidStack drain(FluidStack resource, FluidAction action) {
@@ -96,15 +97,16 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
     }
 
     static boolean isCompoundBucket(ItemStack stack) {
-        return stack.is(SnifferMilk.BUCKET.get()) && isCompound(SnifferMilk.getProduct(stack));
+        return GameplayConfig.SEPARATOR_ENABLED.get() && stack.is(SnifferMilk.BUCKET.get())
+                && SnifferMilk.getFeedback(stack) == null && canSeparate(SnifferMilk.getProduct(stack));
     }
 
-    private static boolean isCompound(ResourceLocation product) {
-        return !SnifferStats.DEFAULT_PRODUCT.equals(product);
+    private static boolean canSeparate(ResourceLocation product) {
+        return SeparationRecipe.find(product) != null;
     }
 
     private int fillInput(ResourceLocation incoming, int amount, IFluidHandler.FluidAction action) {
-        if (!isCompound(incoming) || (!inputTank.isEmpty() && !incoming.equals(product))) return 0;
+        if (!canSeparate(incoming) || (!inputTank.isEmpty() && !incoming.equals(product))) return 0;
         int filled = inputTank.fill(SnifferMilk.createFluid(incoming, amount), action);
         if (filled > 0 && action.execute()) product = incoming;
         return filled;
@@ -112,8 +114,10 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
 
     public static void tick(Level level, BlockPos pos, BlockState state, MilkSeparatorBlockEntity machine) {
         if (level.isClientSide) return;
-        machine.acceptFilledBuckets();
-        machine.processBucket();
+        if (GameplayConfig.SEPARATOR_ENABLED.get()) {
+            machine.acceptFilledBuckets();
+            machine.processBucket();
+        }
         machine.fillMilkBuckets();
     }
 
@@ -131,20 +135,25 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
     }
 
     private void processBucket() {
-        if (inputTank.getFluidAmount() < BUCKET_VOLUME
-                || energy.getEnergyStored() < ENERGY_PER_TICK
-                || outputTank.getFluidAmount() + BUCKET_VOLUME > TANK_CAPACITY) return;
-        ItemStack solid = new ItemStack(SnifferProducts.separationItem(product));
+        if (inputTank.isEmpty()) return;
+        SeparationRecipe recipe = SeparationRecipe.find(product);
+        if (recipe == null || inputTank.getFluidAmount() < recipe.inputMb()
+                || energy.getEnergyStored() < recipe.powerPerTick()) return;
+        FluidStack output = recipe.fluid() == null || recipe.outputMb() == 0 ? FluidStack.EMPTY
+                : SnifferMilk.createFluid(recipe.fluid(), recipe.outputMb());
+        if (!output.isEmpty()
+                && outputTank.fill(output, IFluidHandler.FluidAction.SIMULATE) != output.getAmount()) return;
+        ItemStack solid = recipe.solidStack();
         if (!solid.isEmpty() && !canOutput(2, solid)) return;
 
-        energy.spendTick();
+        energy.spend(recipe.powerPerTick());
         processTicks++;
         setChanged();
-        if (processTicks < PROCESS_TICKS) return;
+        if (processTicks < recipe.processTicks()) return;
 
         processTicks = 0;
-        inputTank.drain(BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
-        outputTank.fill(new FluidStack(SnifferMilk.FLUID.get(), BUCKET_VOLUME), IFluidHandler.FluidAction.EXECUTE);
+        inputTank.drain(recipe.inputMb(), IFluidHandler.FluidAction.EXECUTE);
+        if (!output.isEmpty()) outputTank.fill(output, IFluidHandler.FluidAction.EXECUTE);
         if (!solid.isEmpty()) putOutput(2, solid);
         if (inputTank.isEmpty()) product = SnifferStats.DEFAULT_PRODUCT;
         setChanged();
@@ -152,12 +161,13 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
 
     private void fillMilkBuckets() {
         ItemStack empty = items.getStackInSlot(3);
-        if (empty.isEmpty() || !empty.is(Items.BUCKET)
-                || outputTank.getFluidAmount() < BUCKET_VOLUME
-                || !canOutput(4, SnifferMilk.BUCKET.get().getDefaultInstance())) return;
+        if (!empty.is(Items.BUCKET) || outputTank.getFluidAmount() < BUCKET_VOLUME) return;
+        FluidStack milk = outputTank.drain(BUCKET_VOLUME, IFluidHandler.FluidAction.SIMULATE);
+        ItemStack filled = FluidUtil.getFilledBucket(milk);
+        if (filled.isEmpty() || !canOutput(4, filled)) return;
         outputTank.drain(BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
         empty.shrink(1);
-        putOutput(4, SnifferMilk.BUCKET.get().getDefaultInstance());
+        putOutput(4, filled);
         setChanged();
     }
 
@@ -180,8 +190,13 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
     public int getInputAmount() { return inputTank.getFluidAmount(); }
     ResourceLocation getInputProduct() { return product; }
     public int getOutputAmount() { return outputTank.getFluidAmount(); }
+    ResourceLocation getOutputProduct() { return SnifferMilk.getProduct(outputTank.getFluid()); }
     int getEnergyStored() { return energy.getEnergyStored(); }
     int getProcessTicks() { return processTicks; }
+    int getProcessDuration() {
+        SeparationRecipe recipe = inputTank.isEmpty() ? null : SeparationRecipe.find(product);
+        return recipe == null ? GameplayConfig.SEPARATOR_TIME.get() : recipe.processTicks();
+    }
 
     @Override public Component getDisplayName() { return MilkSeparator.BLOCK.get().getName(); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
@@ -210,9 +225,8 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
         if (!inputTank.isEmpty()) {
             inputTank.setFluid(SnifferMilk.createFluid(product, inputTank.getFluidAmount()));
         }
-        energy.loadEnergy(tag.getInt("Energy"));
-        processTicks = inputTank.getFluidAmount() < BUCKET_VOLUME
-                ? 0 : Mth.clamp(tag.getInt("ProcessTicks"), 0, PROCESS_TICKS - 1);
+        energy.load(tag.getInt("Energy"));
+        processTicks = Mth.clamp(tag.getInt("ProcessTicks"), 0, Short.MAX_VALUE);
     }
 
     @Override
@@ -235,27 +249,6 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
         itemCapability = LazyOptional.of(() -> items);
         fluidCapability = LazyOptional.of(() -> fluidHandler);
         energyCapability = LazyOptional.of(() -> energy);
-    }
-
-    private final class SeparatorEnergy extends EnergyStorage {
-        SeparatorEnergy() {
-            super(ENERGY_CAPACITY, ENERGY_CAPACITY, 0);
-        }
-
-        @Override
-        public int receiveEnergy(int amount, boolean simulate) {
-            int received = super.receiveEnergy(Math.max(0, amount), simulate);
-            if (received > 0 && !simulate) setChanged();
-            return received;
-        }
-
-        void spendTick() {
-            energy -= ENERGY_PER_TICK;
-        }
-
-        void loadEnergy(int stored) {
-            energy = Mth.clamp(stored, 0, ENERGY_CAPACITY);
-        }
     }
 
     public void dropContents(Level level, BlockPos pos) {

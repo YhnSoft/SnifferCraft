@@ -1,0 +1,354 @@
+# SnifferCraft default gameplay configuration.
+# Copy to the instance's config folder. All worlds in the instance share this file.
+
+[materialMilk]
+# Enable SnifferCraft's built-in material list.
+enableBuiltInMaterials = true
+
+# Built-in product IDs to disable.
+disabledBuiltInMaterials = []
+
+# Installed item IDs to add as custom milk products.
+customMaterials = []
+
+# Entries can set archaeology, alchemy and breeding for each product.
+# hybridRecipes lists unordered pairs of parent product IDs.
+# Example: [{ item = "minecraft:diamond", archaeology = false, alchemy = true, breeding = true, hybridRecipes = ["minecraft:red_dye,minecraft:blue_dye", "minecraft:green_dye,minecraft:white_dye"] }]
+acquisition = []
+
+
+[traits]
+# Enable trait effects and inheritance.
+enabled = true
+
+# Assign randomized traits to eggs found through archaeology.
+randomizeArchaeologyEggs = true
+
+# Minimum stored trait value. Range: 1 to 10000.
+minimum = 1
+
+# Maximum stored trait value. Range: 1 to 10000.
+maximum = 100
+
+# Trait value for eggs without inherited data. Range: 1 to 10000.
+defaultValue = 1
+
+# Minimum randomized archaeology egg trait. Range: 1 to 10000.
+archaeologyMin = 1
+
+# Maximum randomized archaeology egg trait. Range: 1 to 10000.
+archaeologyMax = 3
+
+# Minimum random trait change when neither parent was fed salad. Range: -10000 to 10000.
+breedingMinShift = -3
+
+# Maximum random trait change when neither parent was fed salad. Range: -10000 to 10000.
+breedingMaxShift = 5
+
+# Allow torchflower salad to ready sniffers for breeding and boost inheritance.
+enableSaladFeeding = true
+
+# Minimum random trait change if exactly one parent was fed salad. Range: -10000 to 10000.
+oneSaladMinShift = 0
+
+# Maximum random trait change if exactly one parent was fed salad. Range: -10000 to 10000.
+oneSaladMaxShift = 5
+
+# Fixed trait change applied to every offspring trait if both parents were fed salad. Range: -10000 to 10000.
+twoSaladsShift = 6
+
+# Player hunger points restored by salad. Range: 0 to 20.
+saladNutrition = 6
+
+# Player saturation modifier for salad. Range: 0 to 10.
+saladSaturation = 0.6
+
+# Number of eggs laid before the yield bonus. Range: 1 to 64.
+baseEggsPerBreeding = 1
+
+# Yield points per extra egg. Zero disables the bonus. Range: 0 to 10000.
+yieldPerExtraEgg = 10
+
+# Safety limit on eggs laid per breeding. Range: 1 to 64.
+maxEggsPerBreeding = 64
+
+# Base juvenile duration, in ticks. Range: 1 to 1000000.
+baseBabyTicks = 24000
+
+# Base breeding cooldown, in ticks. Range: 1 to 1000000.
+baseBreedingCooldownTicks = 6000
+
+# Shortest growth and breeding duration, in ticks. Range: 1 to 1000000.
+minGrowthTicks = 100
+
+# Extra digging cooldown ticks removed per trait point above one. Range: 0 to 1000.
+productionExtraPerPoint = 1
+
+# Apply the configured mix table when both parents produce dyes.
+enableDyeMixing = true
+
+# Each entry is parent_a,parent_b=child. Parent order does not matter.
+dyeMixRecipes = [
+  "minecraft:blue_dye,minecraft:green_dye=minecraft:cyan_dye",
+  "minecraft:black_dye,minecraft:white_dye=minecraft:gray_dye",
+  "minecraft:blue_dye,minecraft:white_dye=minecraft:light_blue_dye",
+  "minecraft:gray_dye,minecraft:white_dye=minecraft:light_gray_dye",
+  "minecraft:green_dye,minecraft:white_dye=minecraft:lime_dye",
+  "minecraft:purple_dye,minecraft:pink_dye=minecraft:magenta_dye",
+  "minecraft:red_dye,minecraft:yellow_dye=minecraft:orange_dye",
+  "minecraft:red_dye,minecraft:white_dye=minecraft:pink_dye",
+  "minecraft:blue_dye,minecraft:red_dye=minecraft:purple_dye",
+]
+
+# Optional fallback for pairs missing from the mix table.
+useCraftingDyeRecipes = false
+
+# Unmatched dye pairs use the pool, inherit a parent, or produce a configured product ID.
+dyeMixFallback = "pool"
+
+# Inheritance for the other unordered parent categories.
+hybridFallbacks = [
+  "plain+plain=sniffercraft:sniffer_milk",
+  "plain+dye=pool",
+  "plain+material=inherit",
+  "dye+material=prefer_dye",
+  "material+material=inherit",
+]
+
+# Eligible products when a dye mix mutates.
+dyeMutationProducts = [
+  "minecraft:white_dye",
+  "minecraft:orange_dye",
+  "minecraft:magenta_dye",
+  "minecraft:light_blue_dye",
+  "minecraft:yellow_dye",
+  "minecraft:lime_dye",
+  "minecraft:pink_dye",
+  "minecraft:gray_dye",
+  "minecraft:light_gray_dye",
+  "minecraft:cyan_dye",
+  "minecraft:purple_dye",
+  "minecraft:blue_dye",
+  "minecraft:brown_dye",
+  "minecraft:green_dye",
+  "minecraft:red_dye",
+  "minecraft:black_dye",
+]
+
+# Chance of a random dye after a valid dye mix. Range: 0 to 1.
+dyeMutationChance = 0.05
+
+# Inherit the dye when a material and dye are crossed. Otherwise randomly inherit either.
+preferDyeInMaterialCrosses = true
+
+# Possible product IDs for archaeology eggs and fallback crosses.
+baseEggProducts = ["minecraft:white_dye", "minecraft:black_dye", "minecraft:red_dye", "minecraft:yellow_dye", "minecraft:green_dye", "minecraft:blue_dye"]
+
+
+[milk]
+# Allow milking sniffers with an empty bucket.
+enableMilking = true
+
+# Allow milking juvenile sniffers.
+milkJuveniles = false
+
+# Dye item IDs to exclude from milk products, catalysts and alchemy.
+disabledDyeProducts = []
+
+# Allow feeding material milk to sniffers.
+enableMaterialFeeding = true
+
+# Chance that material milk changes a sniffer product. Range: 0 to 1.
+conversionChance = 0.05
+
+# Consecutive failures before refusal. Zero means unlimited. Range: 0 to 10000.
+maxConsecutiveFailures = 5
+
+# Consume a bucket of material milk per feeding in survival.
+consumeMilkWhenFeeding = true
+
+# Enable the creative mutation catalyst variants and their interaction.
+enableCatalysts = true
+
+# Time to drink milk, in ticks. Range: 1 to 32767.
+drinkTicks = 32
+
+# Allow drinking ordinary sniffer milk.
+allowPlainMilkDrinking = true
+
+# Allow drinking dye milk.
+allowDyeMilkDrinking = true
+
+# Allow drinking material milk.
+allowMaterialMilkDrinking = false
+
+# Allow drinking strange milk.
+allowStrangeMilkDrinking = true
+
+# Effects as effect_id,ticks,amplifier, with zero-based amplifiers.
+plainMilkEffects = ["minecraft:regeneration,120,0", "minecraft:resistance,200,0"]
+
+# Effects as effect_id,ticks,amplifier.
+dyeMilkEffects = ["minecraft:regeneration,120,0", "minecraft:resistance,200,0"]
+
+# Effects as effect_id,ticks,amplifier, if material milk is drinkable.
+materialMilkEffects = []
+
+# Effects as effect_id,ticks,amplifier.
+strangeMilkEffects = ["minecraft:wither,200,0"]
+
+
+[incubator]
+# Enable powered incubation.
+enabled = true
+
+# Energy buffer in FE. Range: 1 to 32767.
+energyCapacity = 32000
+
+# Maximum accepted FE per energy transfer. Range: 0 to 1000000.
+maxReceivePerTransfer = 32768
+
+# Hatch speed multiplier with no cards. Range: 1 to 32.
+baseSpeed = 4
+
+# FE per accelerated tick with no cards. Zero is free. Range: 0 to 32767.
+basePower = 16
+
+# Number of effective cards in the three upgrade slots. Range: 0 to 3.
+maxActiveCards = 3
+
+# Multiplier to hatch speed per active card. Range: 1 to 8.
+speedPerCard = 2
+
+# Multiplier to energy draw per active card. Range: 1 to 8.
+powerPerCard = 4
+
+
+[separator]
+# Recipe rows match an item ID or @compounds. An exact row wins.
+# @material gives the original material. Use "none" to omit an output.
+recipes = [{ input = "@compounds", solid = "@material", fluid = "sniffercraft:sniffer_milk" }]
+
+# Enable separation and its input ports.
+enabled = true
+
+# Input and output tank capacity in mB. Range: 1000 to 32767.
+tankCapacity = 8000
+
+# Energy buffer in FE. Range: 1 to 32767.
+energyCapacity = 32000
+
+# Maximum accepted FE per energy transfer. Range: 0 to 1000000.
+maxReceivePerTransfer = 32000
+
+# FE per processing tick. Range: 0 to 32767.
+powerPerTick = 16
+
+# Processing time per operation, in ticks. Range: 1 to 32767.
+processTicks = 100
+
+# Compound consumed per operation, in mB. Range: 1 to 32767.
+inputMb = 1000
+
+# Ordinary milk produced per operation, in mB. Range: 0 to 32767.
+outputMb = 1000
+
+# Maximum material items produced per operation. Range: 0 to 64.
+solidCount = 1
+
+
+[alchemy]
+# Enable the alchemy table.
+enabled = true
+
+# Allow crafting from the GUI button.
+enableButton = true
+
+# Allow crafting on a rising redstone signal.
+enableRedstone = true
+
+# Capacity of each alchemy tank in mB. Range: 1000 to 32767.
+tankCapacity = 8000
+
+# Amount consumed from each of the four tanks per attempt. Range: 1 to 32767.
+inputMbPerTank = 1000
+
+# Amount of result fluid produced per attempt. Range: 1 to 32767.
+outputMb = 1000
+
+# Consume one catalyst on a correct recipe.
+consumeCatalystOnSuccess = false
+
+# Consume one catalyst on an incorrect recipe.
+consumeCatalystOnFailure = true
+
+# Produce strange milk with feedback for incorrect attempts.
+produceStrangeMilk = true
+
+# Enable the default dye recipe table.
+enableSameDyeRecipes = true
+
+# Recipes as target=north,east,south,west.
+dyeRecipes = [
+  "minecraft:white_dye=minecraft:white_dye,minecraft:white_dye,minecraft:white_dye,minecraft:white_dye",
+  "minecraft:orange_dye=minecraft:orange_dye,minecraft:orange_dye,minecraft:orange_dye,minecraft:orange_dye",
+  "minecraft:magenta_dye=minecraft:magenta_dye,minecraft:magenta_dye,minecraft:magenta_dye,minecraft:magenta_dye",
+  "minecraft:light_blue_dye=minecraft:light_blue_dye,minecraft:light_blue_dye,minecraft:light_blue_dye,minecraft:light_blue_dye",
+  "minecraft:yellow_dye=minecraft:yellow_dye,minecraft:yellow_dye,minecraft:yellow_dye,minecraft:yellow_dye",
+  "minecraft:lime_dye=minecraft:lime_dye,minecraft:lime_dye,minecraft:lime_dye,minecraft:lime_dye",
+  "minecraft:pink_dye=minecraft:pink_dye,minecraft:pink_dye,minecraft:pink_dye,minecraft:pink_dye",
+  "minecraft:gray_dye=minecraft:gray_dye,minecraft:gray_dye,minecraft:gray_dye,minecraft:gray_dye",
+  "minecraft:light_gray_dye=minecraft:light_gray_dye,minecraft:light_gray_dye,minecraft:light_gray_dye,minecraft:light_gray_dye",
+  "minecraft:cyan_dye=minecraft:cyan_dye,minecraft:cyan_dye,minecraft:cyan_dye,minecraft:cyan_dye",
+  "minecraft:purple_dye=minecraft:purple_dye,minecraft:purple_dye,minecraft:purple_dye,minecraft:purple_dye",
+  "minecraft:blue_dye=minecraft:blue_dye,minecraft:blue_dye,minecraft:blue_dye,minecraft:blue_dye",
+  "minecraft:brown_dye=minecraft:brown_dye,minecraft:brown_dye,minecraft:brown_dye,minecraft:brown_dye",
+  "minecraft:green_dye=minecraft:green_dye,minecraft:green_dye,minecraft:green_dye,minecraft:green_dye",
+  "minecraft:red_dye=minecraft:red_dye,minecraft:red_dye,minecraft:red_dye,minecraft:red_dye",
+  "minecraft:black_dye=minecraft:black_dye,minecraft:black_dye,minecraft:black_dye,minecraft:black_dye",
+]
+
+# Generate recipes for non-dye targets without a fixed recipe.
+enableSeededRecipes = true
+
+# Prefix mixed into the seeded recipe hash.
+seedSalt = "sniffercraft:alchemy"
+
+# Override the default palette. Empty uses seededPalette.
+seededInputs = []
+
+# Ordered default palette.
+seededPalette = [
+  "minecraft:white_dye",
+  "minecraft:orange_dye",
+  "minecraft:magenta_dye",
+  "minecraft:light_blue_dye",
+  "minecraft:yellow_dye",
+  "minecraft:lime_dye",
+  "minecraft:pink_dye",
+  "minecraft:gray_dye",
+  "minecraft:light_gray_dye",
+  "minecraft:cyan_dye",
+  "minecraft:purple_dye",
+  "minecraft:blue_dye",
+  "minecraft:brown_dye",
+  "minecraft:green_dye",
+  "minecraft:red_dye",
+  "minecraft:black_dye",
+]
+
+# Eligible products for seeded recipes. @materials selects enabled non-dye materials.
+seededTargets = ["@materials"]
+
+# Fixed recipes as target= north,east,south,west product IDs.
+fixedRecipes = []
+
+[crafting]
+# Minecraft recipe fields plus a unique id. Data packs can override matching IDs.
+recipes = [
+  { id = "sniffercraft:alchemy_table", type = "minecraft:crafting_shaped", pattern = ["LRL", "GCG", "GGG"], key = { L = { item = "minecraft:glass" }, R = { item = "minecraft:redstone" }, G = { item = "minecraft:gold_ingot" }, C = { item = "minecraft:cauldron" } }, result = { item = "sniffercraft:alchemy_table" } },
+  { id = "sniffercraft:milk_separator", type = "minecraft:crafting_shaped", pattern = ["IHI", "IGI", "III"], key = { I = { item = "minecraft:iron_ingot" }, H = { item = "minecraft:hopper" }, G = { item = "minecraft:glass" } }, result = { item = "sniffercraft:milk_separator" } },
+  { id = "sniffercraft:sniffer_incubator", type = "minecraft:crafting_shaped", category = "redstone", pattern = ["IRI", "CPC", "IRI"], key = { I = { item = "minecraft:iron_ingot" }, R = { item = "minecraft:redstone" }, C = { item = "minecraft:copper_ingot" }, P = { item = "minecraft:piston" } }, result = { item = "sniffercraft:sniffer_incubator" } },
+  { id = "sniffercraft:speed_card", type = "minecraft:crafting_shaped", category = "redstone", pattern = ["RRR", "RGR", "RRR"], key = { R = { item = "minecraft:redstone" }, G = { item = "minecraft:gold_ingot" } }, result = { item = "sniffercraft:speed_card" } },
+  { id = "sniffercraft:torchflower_salad", type = "minecraft:crafting_shapeless", ingredients = [{ item = "minecraft:torchflower" }, { item = "minecraft:bowl" }], result = { item = "sniffercraft:torchflower_salad" } },
+]

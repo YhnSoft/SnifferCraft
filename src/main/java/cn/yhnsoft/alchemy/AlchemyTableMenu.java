@@ -1,10 +1,9 @@
 package cn.yhnsoft.alchemy;
 
+import cn.yhnsoft.GameplayConfig;
 import cn.yhnsoft.SnifferMilk;
 import cn.yhnsoft.sniffer.SnifferProducts;
-import cn.yhnsoft.sniffer.SnifferStats;
 import java.util.function.IntSupplier;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -36,10 +35,11 @@ final class AlchemyTableMenu extends AbstractContainerMenu {
 
     @Nullable private final AlchemyTableBlockEntity table;
     private final DataSlot[] inputAmounts = new DataSlot[AlchemyRecipe.SIZE];
-    private final DataSlot[] inputDyes = new DataSlot[AlchemyRecipe.SIZE];
+    private final DataSlot[] inputProductLow = new DataSlot[AlchemyRecipe.SIZE];
+    private final DataSlot[] inputProductHigh = new DataSlot[AlchemyRecipe.SIZE];
     private final DataSlot outputAmount;
-    private final DataSlot outputIdLow;
-    private final DataSlot outputIdHigh;
+    private final DataSlot outputProductLow;
+    private final DataSlot outputProductHigh;
     private final DataSlot outputFeedback;
 
     AlchemyTableMenu(int id, Inventory inventory, @Nullable AlchemyTableBlockEntity table) {
@@ -53,14 +53,15 @@ final class AlchemyTableMenu extends AbstractContainerMenu {
             addMachineSlot(items, AlchemyTableBlockEntity.bucketReturn(i), x, BOTTOM_SLOT_Y);
             int tank = i;
             inputAmounts[i] = sync(table == null ? null : () -> table.inputAmount(tank));
-            inputDyes[i] = sync(table == null ? null : () -> table.inputDye(tank) + 1);
+            inputProductLow[i] = sync(table == null ? null : () -> SnifferProducts.productCode(table.inputProduct(tank)) & 0xFFFF);
+            inputProductHigh[i] = sync(table == null ? null : () -> SnifferProducts.productCode(table.inputProduct(tank)) >>> Short.SIZE);
         }
         addMachineSlot(items, AlchemyTableBlockEntity.OUTPUT_SLOT, OUTPUT_SLOT_X, OUTPUT_SLOT_Y);
         addMachineSlot(items, AlchemyTableBlockEntity.CATALYST_SLOT, CATALYST_SLOT_X, CATALYST_SLOT_Y);
         addMachineSlot(items, AlchemyTableBlockEntity.EMPTY_BUCKET_SLOT, OUTPUT_SLOT_X, EMPTY_BUCKET_SLOT_Y);
         outputAmount = sync(table == null ? null : () -> table.outputFluid().getAmount());
-        outputIdLow = sync(table == null ? null : () -> outputProductId(table) & 0xFFFF);
-        outputIdHigh = sync(table == null ? null : () -> outputProductId(table) >>> Short.SIZE);
+        outputProductLow = sync(table == null ? null : () -> productCode(table) & 0xFFFF);
+        outputProductHigh = sync(table == null ? null : () -> productCode(table) >>> Short.SIZE);
         outputFeedback = sync(table == null ? null : () -> packFeedback(SnifferMilk.getFeedback(table.outputFluid())));
 
         for (int row = 0; row < 3; row++) {
@@ -89,12 +90,12 @@ final class AlchemyTableMenu extends AbstractContainerMenu {
         });
     }
 
-    private static int outputProductId(AlchemyTableBlockEntity table) {
-        return BuiltInRegistries.ITEM.getId(SnifferProducts.separationItem(SnifferMilk.getProduct(table.outputFluid())));
-    }
-
     private static int packFeedback(@Nullable AlchemyFeedback feedback) {
         return feedback == null ? 0 : 1 + (feedback.red() | feedback.green() << 3 | feedback.blue() << 6);
+    }
+
+    private static int productCode(AlchemyTableBlockEntity table) {
+        return SnifferProducts.productCode(SnifferMilk.getProduct(table.outputFluid()));
     }
 
     @Nullable AlchemyFeedback outputFeedback() {
@@ -103,17 +104,23 @@ final class AlchemyTableMenu extends AbstractContainerMenu {
     }
 
     int inputAmount(int tank) { return inputAmounts[tank].get(); }
-    int inputDye(int tank) { return inputDyes[tank].get() - 1; }
+    ResourceLocation inputProduct(int tank) {
+        return decodeProduct(inputProductLow[tank], inputProductHigh[tank]);
+    }
     int outputAmount() { return outputAmount.get(); }
 
     ResourceLocation outputProduct() {
-        int id = (outputIdHigh.get() & 0xFFFF) << Short.SIZE | (outputIdLow.get() & 0xFFFF);
-        var item = BuiltInRegistries.ITEM.byId(id);
-        return item == Items.AIR ? SnifferStats.DEFAULT_PRODUCT : BuiltInRegistries.ITEM.getKey(item);
+        return decodeProduct(outputProductLow, outputProductHigh);
+    }
+
+    private static ResourceLocation decodeProduct(DataSlot low, DataSlot high) {
+        int code = (high.get() & 0xFFFF) << Short.SIZE | (low.get() & 0xFFFF);
+        return SnifferProducts.productFromCode(code);
     }
 
     @Override public boolean clickMenuButton(Player player, int id) {
-        return id == CRAFT_BUTTON && table != null && stillValid(player) && table.tryCraft();
+        return id == CRAFT_BUTTON && GameplayConfig.ALCHEMY_BUTTON.get()
+                && table != null && stillValid(player) && table.tryCraft();
     }
 
     @Override public boolean stillValid(Player player) {

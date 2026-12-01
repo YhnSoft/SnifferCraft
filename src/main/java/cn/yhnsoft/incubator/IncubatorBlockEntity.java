@@ -1,12 +1,13 @@
 package cn.yhnsoft.incubator;
 
+import cn.yhnsoft.GameplayConfig;
+import cn.yhnsoft.MachineEnergyStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,19 +24,17 @@ import net.minecraft.world.ticks.ScheduledTick;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.EnergyStorage;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 public final class IncubatorBlockEntity extends BlockEntity implements MenuProvider {
-    /** Far above the buffer size, so the machine never throttles what a cable is willing to push. */
-    private static final int MAX_RECEIVE = 32_768;
     private static final int LEGACY_FOURTH_SLOT = 3;
 
     private final ItemStackHandler upgrades = createUpgradeHandler(this::setChanged);
     private ItemStack legacyUpgrade = ItemStack.EMPTY;
-    private final IncubatorEnergy energy = new IncubatorEnergy();
+    private final MachineEnergyStorage energy = new MachineEnergyStorage(GameplayConfig.INCUBATOR_CAPACITY::get,
+            () -> GameplayConfig.INCUBATOR_ENABLED.get() ? GameplayConfig.INCUBATOR_RECEIVE.get() : 0, this::setChanged);
     private LazyOptional<IEnergyStorage> energyCapability = LazyOptional.of(() -> energy);
 
     IncubatorBlockEntity(BlockPos pos, BlockState state) {
@@ -64,7 +63,8 @@ public final class IncubatorBlockEntity extends BlockEntity implements MenuProvi
     static void tick(Level level, BlockPos pos, BlockState state, IncubatorBlockEntity incubator) {
         if (level instanceof ServerLevel server) {
             incubator.dropLegacyUpgrade(server, pos);
-            if (incubator.energy.getEnergyStored() > 0) {
+            if (GameplayConfig.INCUBATOR_ENABLED.get()
+                    && (incubator.energy.getEnergyStored() > 0 || GameplayConfig.INCUBATOR_POWER.get() == 0)) {
                 // Advance and charge once per game tick. Batching this every N ticks made the buffer
                 // visibly drop and refill in cycles, because the drain was bursty while cables feed
                 // continuously. Spreading it keeps the gauge flat whenever the supply keeps up.
@@ -73,10 +73,6 @@ public final class IncubatorBlockEntity extends BlockEntity implements MenuProvi
         }
     }
 
-    /**
-     * Cards installed in the upgrade slots. Each one doubles the speed and multiplies the draw by 4,
-     * so a fully upgraded incubator hatches four times sooner for eight times the energy.
-     */
     public int cardCount() {
         int cards = 0;
         for (int slot = 0; slot < upgrades.getSlots(); ++slot) {
@@ -88,16 +84,17 @@ public final class IncubatorBlockEntity extends BlockEntity implements MenuProvi
     }
 
     public static int speedMultiplier(int cards) {
-        return SnifferIncubator.BASE_SPEED_MULTIPLIER << Math.min(cards, SnifferIncubator.UPGRADE_SLOTS);
+        return scaleWithCards(GameplayConfig.INCUBATOR_SPEED.get(), GameplayConfig.CARD_SPEED.get(), cards);
     }
 
     public static int powerPerTick(int cards) {
-        int power = SnifferIncubator.BASE_POWER_PER_TICK;
-        for (int card = 0; card < Math.min(cards, SnifferIncubator.UPGRADE_SLOTS); ++card) {
-            power = power * SnifferIncubator.POWER_PER_CARD_NUMERATOR
-                    / SnifferIncubator.POWER_PER_CARD_DENOMINATOR;
-        }
-        return power;
+        return scaleWithCards(GameplayConfig.INCUBATOR_POWER.get(), GameplayConfig.CARD_POWER.get(), cards);
+    }
+
+    private static int scaleWithCards(int base, int multiplier, int cards) {
+        int count = Math.min(cards, GameplayConfig.CARD_LIMIT.get());
+        for (int card = 0; card < count; card++) base *= multiplier;
+        return base;
     }
 
     private void accelerateEgg(ServerLevel level, BlockPos eggPos) {
@@ -120,9 +117,10 @@ public final class IncubatorBlockEntity extends BlockEntity implements MenuProvi
         int speed = speedMultiplier(cards);
         // Vanilla already advances one countdown tick per game tick, so only the surplus is removed.
         int removalPerTick = speed - 1;
+        if (removalPerTick <= 0) return;
         int power = powerPerTick(cards);
         long earliest = level.getGameTime() + 1;
-        int affordable = (int) Math.min(removalPerTick,
+        int affordable = power == 0 ? removalPerTick : (int) Math.min(removalPerTick,
                 (long) energy.getEnergyStored() * removalPerTick / power);
         int savedTicks = (int) Math.min(affordable, pending.triggerTick() - earliest);
         if (savedTicks <= 0) {
@@ -135,7 +133,8 @@ public final class IncubatorBlockEntity extends BlockEntity implements MenuProvi
         level.getBlockTicks().schedule(new ScheduledTick<>(pending.type(), pending.pos(),
                 pending.triggerTick() - savedTicks, pending.priority(), pending.subTickOrder()));
         // Charge by elapsed game ticks, so the FE cost tracks FE/t no matter how many cards are used.
-        energy.spend(savedTicks * power / removalPerTick);
+        int cost = (int) (((long) savedTicks * power + removalPerTick - 1) / removalPerTick);
+        energy.spend(cost);
     }
 
     public ItemStackHandler getUpgrades() {
@@ -191,7 +190,7 @@ public final class IncubatorBlockEntity extends BlockEntity implements MenuProvi
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        energy.loadEnergy(tag.getInt("Energy"));
+        energy.load(tag.getInt("Energy"));
         legacyUpgrade = tag.contains("LegacyUpgrade", Tag.TAG_COMPOUND)
                 ? ItemStack.of(tag.getCompound("LegacyUpgrade")) : ItemStack.EMPTY;
         CompoundTag savedUpgrades = tag.getCompound("Upgrades");
@@ -231,27 +230,4 @@ public final class IncubatorBlockEntity extends BlockEntity implements MenuProvi
         energyCapability = LazyOptional.of(() -> energy);
     }
 
-    private final class IncubatorEnergy extends EnergyStorage {
-        IncubatorEnergy() {
-            super(SnifferIncubator.ENERGY_CAPACITY, MAX_RECEIVE, 0);
-        }
-
-        @Override
-        public int receiveEnergy(int amount, boolean simulate) {
-            int received = super.receiveEnergy(Math.max(0, amount), simulate);
-            if (received > 0 && !simulate) {
-                setChanged();
-            }
-            return received;
-        }
-
-        void spend(int amount) {
-            energy -= amount;
-            setChanged();
-        }
-
-        void loadEnergy(int value) {
-            energy = Mth.clamp(value, 0, getMaxEnergyStored());
-        }
-    }
 }

@@ -1,9 +1,11 @@
 package cn.yhnsoft.alchemy;
 
-import cn.yhnsoft.SnifferCraft;
+import cn.yhnsoft.GameplayConfig;
+import cn.yhnsoft.MachineFluidTank;
 import cn.yhnsoft.SnifferMilk;
 import cn.yhnsoft.sniffer.SnifferProducts;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,7 +37,6 @@ import org.jetbrains.annotations.Nullable;
 
 final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider {
     static final Direction[] INPUT_SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
-    static final int CAPACITY = 8_000;
     static final int OUTPUT_SLOT = AlchemyRecipe.SIZE * 2;
     static final int CATALYST_SLOT = OUTPUT_SLOT + 1;
     static final int EMPTY_BUCKET_SLOT = CATALYST_SLOT + 1;
@@ -68,11 +69,11 @@ final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     static boolean acceptsItem(int slot, ItemStack stack) {
-        if (slot == CATALYST_SLOT) return catalystProduct(stack) != null;
+        if (slot == CATALYST_SLOT) return GameplayConfig.ALCHEMY_ENABLED.get() && catalystProduct(stack) != null;
         if (slot == EMPTY_BUCKET_SLOT) return stack.is(Items.BUCKET);
         return slot < OUTPUT_SLOT && slot % 2 == 0
                 && stack.is(SnifferMilk.BUCKET.get()) && SnifferMilk.getFeedback(stack) == null
-                && SnifferProducts.dyeIndex(SnifferMilk.getProduct(stack)) >= 0;
+                && AlchemyRecipe.acceptsInput(SnifferMilk.getProduct(stack));
     }
 
     @Nullable
@@ -80,16 +81,15 @@ final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider 
         if (stack.isEmpty()) return null;
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         ResourceLocation product = SnifferProducts.normalize(itemId);
-        return SnifferProducts.separationItem(product) == stack.getItem() ? product : null;
+        return SnifferProducts.canAlchemyProduce(product) && SnifferProducts.separationItem(product) == stack.getItem()
+                ? product : null;
     }
 
     static int bucketInput(int tank) { return tank * 2; }
     static int bucketReturn(int tank) { return bucketInput(tank) + 1; }
 
     private FluidTank createTank() {
-        return new FluidTank(CAPACITY) {
-            @Override protected void onContentsChanged() { setChanged(); }
-        };
+        return new MachineFluidTank(GameplayConfig.ALCHEMY_TANK::get, stack -> true, this::setChanged);
     }
 
     private void createSidedFluids() {
@@ -109,31 +109,37 @@ final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider 
         if (powered == signal) return;
         powered = signal;
         setChanged();
-        if (signal) tryCraft();
+        if (signal && GameplayConfig.ALCHEMY_REDSTONE.get()) tryCraft();
     }
 
     boolean tryCraft() {
-        if (!(level instanceof ServerLevel server)) return false;
+        if (!GameplayConfig.ALCHEMY_ENABLED.get() || !(level instanceof ServerLevel server)) return false;
         transferBuckets();
         ResourceLocation product = catalystProduct(items.getStackInSlot(CATALYST_SLOT));
         if (product == null) return false;
+        List<ResourceLocation> expected = AlchemyRecipe.expected(server.getSeed(), product);
+        if (expected == null) return false;
 
-        int[] dyes = new int[inputs.length];
+        int inputAmount = GameplayConfig.ALCHEMY_INPUT.get();
+        int outputAmount = GameplayConfig.ALCHEMY_OUTPUT.get();
+        ResourceLocation[] supplied = new ResourceLocation[inputs.length];
         for (int i = 0; i < inputs.length; i++) {
-            if (inputs[i].getFluidAmount() < BUCKET) return false;
-            dyes[i] = dyeIndex(inputs[i].getFluid());
-            if (dyes[i] < 0) return false;
+            if (inputs[i].getFluidAmount() < inputAmount || !isMilkInput(inputs[i].getFluid())) return false;
+            supplied[i] = inputProduct(i);
         }
 
-        AlchemyFeedback feedback = AlchemyRecipe.evaluate(server.getSeed(), product, dyes);
+        AlchemyFeedback feedback = AlchemyRecipe.evaluate(expected, supplied);
         boolean correct = feedback.blue() == inputs.length;
-        FluidStack result = correct ? SnifferMilk.createFluid(product, BUCKET)
-                : SnifferMilk.createStrangeMilk(feedback, BUCKET);
-        if (output.fill(result, IFluidHandler.FluidAction.SIMULATE) != BUCKET) return false;
+        FluidStack result = correct ? SnifferMilk.createFluid(product, outputAmount)
+                : GameplayConfig.ALCHEMY_FEEDBACK.get() ? SnifferMilk.createStrangeMilk(feedback, outputAmount)
+                : FluidStack.EMPTY;
+        if (!result.isEmpty() && output.fill(result, IFluidHandler.FluidAction.SIMULATE) != outputAmount) return false;
 
-        for (FluidTank tank : inputs) tank.drain(BUCKET, IFluidHandler.FluidAction.EXECUTE);
-        output.fill(result, IFluidHandler.FluidAction.EXECUTE);
-        if (!correct) items.extractItem(CATALYST_SLOT, 1, false);
+        for (FluidTank tank : inputs) tank.drain(inputAmount, IFluidHandler.FluidAction.EXECUTE);
+        if (!result.isEmpty()) output.fill(result, IFluidHandler.FluidAction.EXECUTE);
+        if (correct ? GameplayConfig.ALCHEMY_CONSUME_SUCCESS.get() : GameplayConfig.ALCHEMY_CONSUME_FAILURE.get()) {
+            items.extractItem(CATALYST_SLOT, 1, false);
+        }
         fillOutputBucket();
         return true;
     }
@@ -173,11 +179,9 @@ final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider 
         items.setStackInSlot(OUTPUT_SLOT, filled);
     }
 
-    private static int dyeIndex(FluidStack stack) {
-        if (stack.isEmpty() || stack.getFluid() != SnifferMilk.FLUID.get() || SnifferMilk.getFeedback(stack) != null) {
-            return -1;
-        }
-        return SnifferProducts.dyeIndex(SnifferMilk.getProduct(stack));
+    private static boolean isMilkInput(FluidStack stack) {
+        return !stack.isEmpty() && stack.getFluid() == SnifferMilk.FLUID.get()
+                && SnifferMilk.getFeedback(stack) == null && AlchemyRecipe.acceptsInput(SnifferMilk.getProduct(stack));
     }
 
     boolean canQueueBucket(int tank, ItemStack stack) {
@@ -188,7 +192,7 @@ final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider 
 
     ItemStackHandler items() { return items; }
     int inputAmount(int tank) { return inputs[tank].getFluidAmount(); }
-    int inputDye(int tank) { return dyeIndex(inputs[tank].getFluid()); }
+    ResourceLocation inputProduct(int tank) { return SnifferMilk.getProduct(inputs[tank].getFluid()); }
     FluidStack outputFluid() { return output.getFluid(); }
 
     @Override public Component getDisplayName() { return AlchemyTable.BLOCK.get().getName(); }
@@ -261,9 +265,9 @@ final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider 
         @Override public FluidStack getFluidInTank(int index) {
             return index == 0 ? tank.getFluid().copy() : FluidStack.EMPTY;
         }
-        @Override public int getTankCapacity(int index) { return index == 0 ? CAPACITY : 0; }
+        @Override public int getTankCapacity(int index) { return index == 0 ? tank.getCapacity() : 0; }
         @Override public boolean isFluidValid(int index, FluidStack stack) {
-            return index == 0 && input && dyeIndex(stack) >= 0;
+            return index == 0 && input && isMilkInput(stack);
         }
         @Override public int fill(FluidStack resource, FluidAction action) {
             if (!isFluidValid(0, resource)) return 0;

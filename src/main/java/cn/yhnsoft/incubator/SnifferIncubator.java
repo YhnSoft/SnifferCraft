@@ -19,19 +19,6 @@ import net.minecraftforge.registries.RegistryObject;
 
 public final class SnifferIncubator {
     private static final String ID = "sniffer_incubator";
-    public static final int ENERGY_CAPACITY = 32_000;
-    /**
-     * Speed of a powered hatch relative to a vanilla egg. The 24000-tick egg finishes in 6000 ticks,
-     * and at {@link #BASE_POWER_PER_TICK} that is exactly one 96,000 FE hatch without any cards.
-     */
-    public static final int BASE_SPEED_MULTIPLIER = 4;
-    /** Energy drawn per game tick while accelerating at {@link #BASE_SPEED_MULTIPLIER}. */
-    public static final int BASE_POWER_PER_TICK = 16;
-    /** Every installed speed card doubles the speed ... */
-    public static final int SPEED_PER_CARD = 2;
-    /** ... and multiplies the draw by 4, kept as a fraction so stacking stays exact. */
-    public static final int POWER_PER_CARD_NUMERATOR = 4;
-    public static final int POWER_PER_CARD_DENOMINATOR = 1;
     public static final int UPGRADE_SLOTS = 3;
     public static final TagKey<Item> UPGRADES = ItemTags.create(
             ResourceLocation.fromNamespaceAndPath(SnifferCraft.MODID, ID + "_upgrades"));

@@ -1,5 +1,6 @@
 package cn.yhnsoft.incubator;
 
+import cn.yhnsoft.GameplayConfig;
 import cn.yhnsoft.SnifferCraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -45,14 +46,14 @@ public final class IncubatorScreen extends AbstractContainerScreen<IncubatorMenu
         renderTooltip(graphics, mouseX, mouseY);
         if (isHovering(FE_X, FE_Y, FE_WIDTH, FE_HEIGHT, mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable("gui.sniffercraft.sniffer_incubator.energy",
-                    menu.getEnergyStored(), SnifferIncubator.ENERGY_CAPACITY), mouseX, mouseY);
+                    menu.getEnergyStored(), GameplayConfig.INCUBATOR_CAPACITY.get()), mouseX, mouseY);
         }
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
-        float target = (float) menu.getEnergyStored() * FE_HEIGHT / SnifferIncubator.ENERGY_CAPACITY;
+        float target = (float) menu.getEnergyStored() * FE_HEIGHT / GameplayConfig.INCUBATOR_CAPACITY.get();
         if (displayedFill < 0) {
             displayedFill = target;
         } else {

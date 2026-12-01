@@ -1,8 +1,8 @@
 package cn.yhnsoft.jade;
 
+import cn.yhnsoft.GameplayConfig;
 import cn.yhnsoft.SnifferCraft;
 import cn.yhnsoft.incubator.IncubatorBlockEntity;
-import cn.yhnsoft.incubator.SnifferIncubator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -38,7 +38,7 @@ public enum IncubatorComponent implements IBlockComponentProvider {
             return;
         }
         tooltip.add(Component.translatable("jade.sniffercraft.incubator.energy",
-                data.getInt(ENERGY), SnifferIncubator.ENERGY_CAPACITY).withStyle(ChatFormatting.GRAY));
+                data.getInt(ENERGY), GameplayConfig.INCUBATOR_CAPACITY.get()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("jade.sniffercraft.incubator.cards",
                 data.getInt(CARDS), data.getInt(SPEED), data.getInt(POWER)).withStyle(ChatFormatting.AQUA));
         if (data.getBoolean(EGG)) {

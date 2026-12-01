@@ -5,7 +5,7 @@ SnifferCraft 是一个面向 Minecraft **1.20.1** 的 Forge 模组。它为嗅�
 ## 安装
 
 1. 准备 Minecraft **1.20.1**、Forge **47.x** 和 Java **17**。项目使用 Forge **47.4.28** 开发。
-2. 把 `sniffercraft-1.0.0.jar` 放入实例的 `mods` 目录。多人游戏中，服务端和客户端都需要安装同版本。
+2. 把 `sniffercraft-1.0.1.jar` 放入实例的 `mods` 目录。多人游戏中，服务端和客户端都需要安装同版本。
 3. 进入创造模式后，翻到原版标签之后找到「嗅探工艺」，其中有机器、奶桶、火把花沙拉和催化剂。
 
 [Jade](https://modrinth.com/mod/jade) 和 [Mekanism](https://modrinth.com/mod/mekanism) 均为可选联动。Jade 可显示嗅探兽和嗅探兽蛋的属性，以及孵化器的状态。Mekanism 的电缆和流体管道可连接相应机器，储罐的流体悬停提示会显示具体的化合物名称。
@@ -20,20 +20,122 @@ SnifferCraft 是一个面向 Minecraft **1.20.1** 的 Forge 模组。它为嗅�
 | 生产速度 | 缩短嗅探兽挖掘后的冷却。 |
 | 成长速度 | 缩短幼年期和繁殖冷却。100 点时两者均为 **100 刻**，正常刻速下为 **5 秒**。 |
 
-三项数值均限制在 **1～100**。子代每项数值以亲本均值为基准，通常独立浮动 **−3～+5**。用火把花和碗合成**火把花沙拉**，再右键喂给嗅探兽，可为下一次成功繁殖加成：
+三项数值默认限制在 **1～100**。子代每项数值以向上取整的亲本均值为基准。用火把花和碗合成**火把花沙拉**，再右键喂给嗅探兽，可为下一次成功繁殖加成。与火把花种子一样，沙拉会让冷却结束的成年嗅探兽进入繁殖状态。产普通奶、染料奶和材料奶的嗅探兽都能吃沙拉。
 
-- 一方吃过沙拉时，每项浮动改为 **0～+5**。
-- 双方都吃过时，每项固定为 **亲本均值 +6**，仍受 100 点上限约束。
+| 吃过沙拉的亲本 | 默认属性加成 | `[traits]` 配置项 |
+| --- | --- | --- |
+| 0 只 | 每项独立随机 **−3～+5** | `breedingMinShift`、`breedingMaxShift` |
+| 1 只 | 每项独立随机 **0～+5** | `oneSaladMinShift`、`oneSaladMaxShift` |
+| 2 只 | 每项固定 **+6** | `twoSaladsShift` |
 
 沙拉加成只作用于下一窝蛋。目前沙拉使用蘑菇煲作为临时图标。材料型嗅探兽之间杂交时，子代随机继承一方的材料产物；材料型与染料型杂交时，子代继承染料产物。两只染料型嗅探兽可以按染料混合配方繁殖出新的颜色。
 
 ## 奶液与催化剂
 
 - 用空桶右键成年嗅探兽，可获得它当前产出的奶。普通嗅探兽奶可以饮用，提供 **6 秒生命恢复**和 **10 秒抗性提升**。
-- 染料奶以颜色命名，例如「红色嗅探化合物」。材料奶来自支持的锭、宝石和粗矿物，粉类不进入产物池。
+- 染料奶以颜色命名，例如「红色嗅探化合物」。材料奶按 [AllTheOres 2.2.4（Minecraft 1.20.1）](https://github.com/AllTheMods/AllTheOres/tree/92ac7ddc9ce2334ced232df2398c3af95f633b2e) 的固定清单生成。
 - 玩家不能喝材料奶。用材料奶右键喂嗅探兽，每次有 **5%** 概率让它改为产出对应的材料奶。连续失败 **5 次**后，该嗅探兽会拒绝材料奶。
 - 创造标签页提供随机突变催化剂和各类型的定向突变催化剂。定向突变催化剂可指定嗅探兽的奶液产物。
 - 嗅探兽奶桶和流体均加入 `forge:milk` 标签。使用该标签匹配奶的模组可以识别它们。
+
+材料奶的清单有 **27 种**，每种奶对应一种可分离出的成品材料：
+
+| 分类 | 材料 |
+| --- | --- |
+| AllTheOres 金属 | 铝、铱、铅、镍、锇、铂、银、锡、铀、锌 |
+| AllTheOres 合金 | 黄铜、青铜、康铜、琥珀金、末影、殷钢、流明、信素、钢 |
+| AllTheOres 宝石 | 橄榄石、红宝石、蓝宝石 |
+| AllTheOres 有加工支持的原版材料 | 铜、铁、金、钻石、下界合金 |
+
+材料奶的图标已预生成。颜色取各锭或宝石贴图中占比最高的两个可见颜色，并绘制在 SnifferCraft 自己的奶液图案上。同装 AllTheOres 时优先使用其注册的材料，缺失时可采用其他模组通过 Forge 标签提供的同类成品。整合包没有对应成品时，该材料的属性和炼金配方停用，创造栏与随机催化剂也会跳过该类型。旧存档里的对应奶液按普通嗅探兽奶读取，旧定向催化剂会标为停用。
+
+## 玩法配置
+
+首次启动游戏或专用服务器时，SnifferCraft 会在实例目录下生成 `config/sniffercraft-materials.toml`。同一实例的所有存档共用这份文件。关闭游戏或服务器后修改，再重启。联机时客户端临时使用服务端的规则，本地文件保留。整合包可直接附带这份全局配置。
+
+从旧版升级时，如果要沿用已有设置，请选定一个存档的 `serverconfig/sniffercraft-materials.toml`，将它复制到实例的 `config/` 目录。缺少的选项会补上默认值。
+
+TOML 无法解析时会恢复整份默认配置。选项类型、范围或配方格式有误时会恢复对应选项的默认值，其余有效设置会保留。修复前会在同一目录备份原文件，文件名形如 `sniffercraft-materials.toml.invalid-*.bak`。读写文件失败时，游戏使用内存中的可用设置继续启动。日志会记录具体错误，单人存档房主和服务器管理员进入时也会收到提示。
+
+工作台配方在加载数据时还会检查配方 ID、物品和序列化器。加载失败的内置配方会回退到同 ID 的默认配方。新增配方加载失败时会在日志中指出该 ID。
+
+[完整默认配置](config-examples/sniffercraft-materials.toml)列出了所有选项。本文其他章节描述默认玩法。
+
+| 配置段 | 可调整内容 |
+| --- | --- |
+| `materialMilk` | 启用自带材料、添加或禁用指定材料、管理每种产物的来源和杂交配方 |
+| `traits` | 属性范围、初始属性、遗传浮动、产蛋数、挖掘冷却、幼年期、繁殖冷却和沙拉效果 |
+| `milk` | 染料名单、挤奶、催化剂、喂奶成功率和次数、各类奶的可饮用状态与饮用效果 |
+| `incubator` | 孵化加速开关、储电、充电、加速倍率、耗电和加速卡 |
+| `separator` | 分离开关、容量、耗电、耗时、每次进料和产出 |
+| `alchemy` | 触发方式、容量、每次用量、催化剂消耗、试错反馈、种子配方和固定配方 |
+| `crafting` | 工作台配方的材料、排列、类别和产物 |
+
+### 自定义材料奶
+
+```toml
+[materialMilk]
+enableBuiltInMaterials = true
+disabledBuiltInMaterials = ["alltheores:ruby", "minecraft:diamond"]
+customMaterials = ["minecraft:amethyst_shard", "minecraft:echo_shard"]
+```
+
+- `enableBuiltInMaterials` 设为 `false` 可关闭全部自带材料类型。
+- `disabledBuiltInMaterials` 按成品的标准 ID 单独关闭自带类型。
+- `customMaterials` 填实际的物品 ID。有效条目会加入材料奶、定向和随机催化剂的产物池，并可作为炼金台的目标和奶液分离机的产物。填入的物品会直接用作炼金催化材料。
+
+主动写入 `customMaterials` 的类型可以单独启用，即使自带清单已关闭。未安装的物品 ID 会被跳过。自定义奶桶从当前材质包的物品贴图动态取两种主要颜色。要禁用某种染料奶，可以把染料的物品 ID 填入 `milk.disabledDyeProducts`。
+
+### 为每种产物配置获取方式
+
+在 `materialMilk.acquisition` 中为已启用的产物填写规则，`item` 使用材料或染料的完整 ID。以下示例允许通过炼金和两组亲本配方获得钻石奶。紫水晶碎片作为自定义材料加入，产该奶的嗅探兽可从考古蛋获得。
+
+```toml
+[materialMilk]
+customMaterials = ["minecraft:amethyst_shard"]
+acquisition = [
+  { item = "minecraft:diamond", archaeology = false, alchemy = true, breeding = true, hybridRecipes = ["minecraft:red_dye,minecraft:blue_dye", "minecraft:green_dye,minecraft:white_dye"] },
+  { item = "minecraft:amethyst_shard", archaeology = true, alchemy = false, breeding = false }
+]
+
+[alchemy]
+fixedRecipes = ["minecraft:diamond=minecraft:red_dye,minecraft:blue_dye,minecraft:green_dye,minecraft:white_dye"]
+```
+
+- `archaeology` 为 `true` 时把产物加入考古蛋的随机池，为 `false` 时移除。未填时沿用 `traits.baseEggProducts`。
+- `alchemy` 为 `false` 时停用该产物的固定和种子配方。已经获得的奶仍可作为其他配方的输入。
+- `breeding` 为 `false` 时，子代无法通过杂交获得该产物。为 `true` 且填写 `hybridRecipes` 时，子代只有亲本命中配方才会获得该产物。配方每条填写两个亲本产物 ID，顺序不限。若多种产物匹配同一对亲本，会从中随机选择。
+- 未填 `alchemy` 或 `breeding` 时默认开启。省略 `hybridRecipes` 或填空列表，会沿用默认遗传规则。全局考古、属性和炼金开关仍生效。
+- 自带材料用标准 ID，自定义材料用 `customMaterials` 中配置的 ID。亲本配方可用 `sniffercraft:sniffer_milk` 表示普通奶。
+
+### 配置炼金和饮用
+
+```toml
+[milk]
+strangeMilkEffects = ["minecraft:wither,200,0"]
+```
+
+- 炼金配方的四份输入依次对应北、东、南、西，可重复，也可填写已启用的材料奶 ID 或普通奶 ID。查找顺序为 `fixedRecipes`、`dyeRecipes`、种子配方。仅保留固定配方时，可同时关闭 `enableSeededRecipes` 和 `enableSameDyeRecipes`。
+- `seededTargets` 指定可生成种子配方的目标，默认的 `@materials` 表示已启用的非染料材料。填写 `seededInputs` 可覆盖 `seededPalette` 的默认原料顺序。更改原料或 `seedSalt` 会改变种子配方。
+- 饮用效果按 `效果ID,持续刻数,等级偏移` 填写，等级偏移 `0` 代表 I 级。空列表表示喝下后不附加效果。
+- 机器的单次用量须配合储量设置。例如，分离机的 `inputMb` 和 `outputMb` 应小于或等于 `tankCapacity`，`powerPerTick` 应小于或等于 `energyCapacity`。原版桶的容量为 1,000 mB。
+
+### 编辑默认配方
+
+默认配方随游戏写入全局 TOML。要删除某个类别的默认配方，可以清空相应的列表 `[]`。工作台每行沿用 Minecraft 配方 JSON 的字段，并添加 `id`。例如给火把花沙拉的配方增加甜菜根：
+
+```toml
+[crafting]
+recipes = [
+  { id = "sniffercraft:torchflower_salad", type = "minecraft:crafting_shapeless", ingredients = [{ item = "minecraft:torchflower" }, { item = "minecraft:bowl" }, { item = "minecraft:beetroot" }], result = { item = "sniffercraft:torchflower_salad" } }
+]
+```
+
+这个示例列表只保留沙拉。若要保留其他工作台配方，在完整列表中修改沙拉那一行。数据包可以用相同 ID 覆盖工作台配方。物品标签可通过数据包维护。
+
+- `traits.dyeMixRecipes` 按两种亲本产物定义子代产物，优先级低于材料专属的 `hybridRecipes`。无匹配时使用 `dyeMixFallback`。若要让未列出的组合查询游戏里的染料合成配方，可开启 `useCraftingDyeRecipes`。
+- `traits.hybridFallbacks` 为其他亲本组合选择结果，类别用 `plain`、`dye` 或 `material`。结果可写 `pool`、`inherit`、`prefer_dye` 或具体产物 ID。
+- `separator.recipes` 用 `input` 匹配具体化合物 ID，`@compounds` 匹配其余化合物。`solid = "@material"` 表示对应成品，`fluid` 填产物奶 ID。填 `"none"` 可省去对应产出。单条配方可覆盖 `count`、`inputMb`、`outputMb`、`powerPerTick` 和 `processTicks`，也可用 `enabled = false` 禁用某种输入。
 
 ## 机器
 
@@ -87,7 +189,7 @@ SnifferCraft 是一个面向 Minecraft **1.20.1** 的 Forge 模组。它为嗅�
 
 ## 调试命令
 
-管理员可在游戏中使用以下命令。三个参数依次为产量、生产速度、成长速度，取值 **1～100**。
+管理员可在游戏中使用以下命令。三个参数依次为产量、生产速度、成长速度，应用时会限制在存档配置的范围内，默认为 **1～100**。
 
 ```text
 /sniffercraft egg 30 20 10
@@ -114,7 +216,7 @@ Linux 或 macOS：
 ./gradlew runClient
 ```
 
-`build` 生成可安装的 `build/libs/sniffercraft-1.0.0.jar`。在开发实例中使用 Mekanism 时，可将项目配置的 `mekanism-1.20.1-10.4.16.80.jar` 放入 `libs/`。
+`build` 生成可安装的 `build/libs/sniffercraft-1.0.1.jar`。在开发实例中使用 Mekanism 时，可将项目配置的 `mekanism-1.20.1-10.4.16.80.jar` 放入 `libs/`。
 
 ## 许可证
 

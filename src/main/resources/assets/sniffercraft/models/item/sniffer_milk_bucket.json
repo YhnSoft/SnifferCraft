@@ -8,6 +8,114 @@
     {
       "predicate": { "sniffercraft:compound": 1 },
       "model": "sniffercraft:item/sniffer_compound_bucket"
+    },
+    {
+      "predicate": { "sniffercraft:material": 1 },
+      "model": "sniffercraft:item/compounds/aluminum"
+    },
+    {
+      "predicate": { "sniffercraft:material": 2 },
+      "model": "sniffercraft:item/compounds/iridium"
+    },
+    {
+      "predicate": { "sniffercraft:material": 3 },
+      "model": "sniffercraft:item/compounds/lead"
+    },
+    {
+      "predicate": { "sniffercraft:material": 4 },
+      "model": "sniffercraft:item/compounds/nickel"
+    },
+    {
+      "predicate": { "sniffercraft:material": 5 },
+      "model": "sniffercraft:item/compounds/osmium"
+    },
+    {
+      "predicate": { "sniffercraft:material": 6 },
+      "model": "sniffercraft:item/compounds/platinum"
+    },
+    {
+      "predicate": { "sniffercraft:material": 7 },
+      "model": "sniffercraft:item/compounds/silver"
+    },
+    {
+      "predicate": { "sniffercraft:material": 8 },
+      "model": "sniffercraft:item/compounds/tin"
+    },
+    {
+      "predicate": { "sniffercraft:material": 9 },
+      "model": "sniffercraft:item/compounds/uranium"
+    },
+    {
+      "predicate": { "sniffercraft:material": 10 },
+      "model": "sniffercraft:item/compounds/zinc"
+    },
+    {
+      "predicate": { "sniffercraft:material": 11 },
+      "model": "sniffercraft:item/compounds/brass"
+    },
+    {
+      "predicate": { "sniffercraft:material": 12 },
+      "model": "sniffercraft:item/compounds/bronze"
+    },
+    {
+      "predicate": { "sniffercraft:material": 13 },
+      "model": "sniffercraft:item/compounds/constantan"
+    },
+    {
+      "predicate": { "sniffercraft:material": 14 },
+      "model": "sniffercraft:item/compounds/electrum"
+    },
+    {
+      "predicate": { "sniffercraft:material": 15 },
+      "model": "sniffercraft:item/compounds/enderium"
+    },
+    {
+      "predicate": { "sniffercraft:material": 16 },
+      "model": "sniffercraft:item/compounds/invar"
+    },
+    {
+      "predicate": { "sniffercraft:material": 17 },
+      "model": "sniffercraft:item/compounds/lumium"
+    },
+    {
+      "predicate": { "sniffercraft:material": 18 },
+      "model": "sniffercraft:item/compounds/signalum"
+    },
+    {
+      "predicate": { "sniffercraft:material": 19 },
+      "model": "sniffercraft:item/compounds/steel"
+    },
+    {
+      "predicate": { "sniffercraft:material": 20 },
+      "model": "sniffercraft:item/compounds/peridot"
+    },
+    {
+      "predicate": { "sniffercraft:material": 21 },
+      "model": "sniffercraft:item/compounds/ruby"
+    },
+    {
+      "predicate": { "sniffercraft:material": 22 },
+      "model": "sniffercraft:item/compounds/sapphire"
+    },
+    {
+      "predicate": { "sniffercraft:material": 23 },
+      "model": "sniffercraft:item/compounds/copper"
+    },
+    {
+      "predicate": { "sniffercraft:material": 24 },
+      "model": "sniffercraft:item/compounds/iron"
+    },
+    {
+      "predicate": { "sniffercraft:material": 25 },
+      "model": "sniffercraft:item/compounds/gold"
+    },
+    {
+      "predicate": { "sniffercraft:material": 26 },
+      "model": "sniffercraft:item/compounds/diamond"
+    },
+    {
+      "predicate": { "sniffercraft:material": 27 },
+      "model": "sniffercraft:item/compounds/netherite"
     }
   ]
 }

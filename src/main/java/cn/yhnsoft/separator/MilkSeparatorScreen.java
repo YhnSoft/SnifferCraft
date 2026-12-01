@@ -1,5 +1,6 @@
 package cn.yhnsoft.separator;
 
+import cn.yhnsoft.GameplayConfig;
 import cn.yhnsoft.SnifferCraft;
 import cn.yhnsoft.SnifferMilk;
 import java.util.List;
@@ -83,14 +84,18 @@ public final class MilkSeparatorScreen extends AbstractContainerScreen<MilkSepar
         int width = GAUGE_WIDTH - 2;
         g.fill(x, y, x + GAUGE_WIDTH, y + GAUGE_HEIGHT, 0xFF665C70);
         g.fill(x + 1, y + 1, x + 1 + width, y + GAUGE_HEIGHT - 1, 0xFF322935);
-        int energyWidth = width * menu.getEnergyStored() / MilkSeparatorBlockEntity.ENERGY_CAPACITY;
+        int energyWidth = Math.min(width, width * menu.getEnergyStored() / GameplayConfig.SEPARATOR_ENERGY.get());
         if (energyWidth > 0) {
             g.fillGradient(x + 1, y + 1, x + 1 + energyWidth, y + 6, 0xFFFF7777, 0xFFB51C32);
         }
-        int progressWidth = width * menu.getProcessTicks() / MilkSeparatorBlockEntity.PROCESS_TICKS;
+        int progressWidth = width * progressTicks() / menu.getProcessDuration();
         if (progressWidth > 0) {
             g.fill(x + 1, y + 7, x + 1 + progressWidth, y + 9, 0xFFF5BF6D);
         }
+    }
+
+    private int progressTicks() {
+        return Math.min(menu.getProcessTicks(), menu.getProcessDuration());
     }
 
     private static void drawTank(GuiGraphics g, int x, int y, int amount) {
@@ -100,7 +105,7 @@ public final class MilkSeparatorScreen extends AbstractContainerScreen<MilkSepar
         g.fill(x, y, right - 1, bottom - 1, 0xFF665C70);
         g.fill(x + 1, y + 1, right - 1, bottom - 1, 0xFF322935);
         int innerHeight = TANK_HEIGHT - 2;
-        int fill = Math.min(innerHeight, amount * innerHeight / MilkSeparatorBlockEntity.TANK_CAPACITY);
+        int fill = Math.min(innerHeight, amount * innerHeight / GameplayConfig.SEPARATOR_TANK.get());
         if (fill > 0) {
             g.fillGradient(x + 1, bottom - 1 - fill, right - 1, bottom - 1, 0xFFE5CCE9, 0xFF9D76B2);
         }
@@ -120,21 +125,26 @@ public final class MilkSeparatorScreen extends AbstractContainerScreen<MilkSepar
         if (isHovering(GAUGE_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
             graphics.renderTooltip(font, List.of(
                     Component.translatable("gui.sniffercraft.milk_separator.energy",
-                            menu.getEnergyStored(), MilkSeparatorBlockEntity.ENERGY_CAPACITY),
+                            menu.getEnergyStored(), GameplayConfig.SEPARATOR_ENERGY.get()),
                     Component.translatable("gui.sniffercraft.milk_separator.progress",
-                            100 * menu.getProcessTicks() / MilkSeparatorBlockEntity.PROCESS_TICKS)),
+                            100 * progressTicks() / menu.getProcessDuration())),
                     Optional.empty(), mouseX, mouseY);
         } else if (isHovering(INPUT_TANK_X, TANK_Y, TANK_WIDTH, TANK_HEIGHT, mouseX, mouseY)) {
             int amount = menu.getInputAmount();
             Component volume = Component.translatable("gui.sniffercraft.milk_separator.tank",
-                    amount, MilkSeparatorBlockEntity.TANK_CAPACITY);
+                    amount, GameplayConfig.SEPARATOR_TANK.get());
             List<Component> tooltip = amount > 0
                     ? List.of(SnifferMilk.getFluidName(menu.getInputProduct()), volume)
                     : List.of(volume);
             graphics.renderTooltip(font, tooltip, Optional.empty(), mouseX, mouseY);
         } else if (isHovering(OUTPUT_TANK_X, TANK_Y, TANK_WIDTH, TANK_HEIGHT, mouseX, mouseY)) {
-            graphics.renderTooltip(font, Component.translatable("gui.sniffercraft.milk_separator.output",
-                    menu.getOutputAmount(), MilkSeparatorBlockEntity.TANK_CAPACITY), mouseX, mouseY);
+            int amount = menu.getOutputAmount();
+            Component volume = Component.translatable("gui.sniffercraft.milk_separator.volume",
+                    amount, GameplayConfig.SEPARATOR_TANK.get());
+            List<Component> tooltip = amount > 0
+                    ? List.of(SnifferMilk.getFluidName(menu.getOutputProduct()), volume)
+                    : List.of(volume);
+            graphics.renderTooltip(font, tooltip, Optional.empty(), mouseX, mouseY);
         }
     }
 }

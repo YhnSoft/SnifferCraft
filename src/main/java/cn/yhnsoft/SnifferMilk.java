@@ -44,8 +44,6 @@ public final class SnifferMilk {
     private static final String PRODUCT_TAG = "CompoundProduct";
     private static final String FEEDBACK_TAG = "AlchemyFeedback";
     private static final String MATERIAL_FAILURES = "SnifferCraftMaterialMilkFailures";
-    private static final int MAX_MATERIAL_FAILURES = 5;
-    private static final float MATERIAL_CONVERSION_CHANCE = 0.05F;
     private static final DeferredRegister<FluidType> FLUID_TYPES =
             DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, SnifferCraft.MODID);
     private static final DeferredRegister<Fluid> FLUIDS =
@@ -123,6 +121,7 @@ public final class SnifferMilk {
 
     public static FluidStack createFluid(ResourceLocation product, int amount) {
         FluidStack milk = new FluidStack(FLUID.get(), amount);
+        product = SnifferProducts.normalize(product);
         if (!SnifferStats.DEFAULT_PRODUCT.equals(product)) {
             milk.getOrCreateTag().putString(PRODUCT_TAG, product.toString());
         }
@@ -177,14 +176,15 @@ public final class SnifferMilk {
         }
 
         ItemStack stack = event.getItemStack();
-        if (stack.is(BUCKET.get()) && isMaterialMilk(stack)) {
+        if (GameplayConfig.ENABLE_FEED.get() && stack.is(BUCKET.get()) && isMaterialMilk(stack)) {
             InteractionResult result = event.getLevel().isClientSide
                     ? InteractionResult.SUCCESS : feedMaterialMilk(event, sniffer, getProduct(stack));
             event.setCancellationResult(result);
             event.setCanceled(true);
             return;
         }
-        if (sniffer.isBaby() || !stack.is(Items.BUCKET)) return;
+        if (!GameplayConfig.MILKING.get() || (sniffer.isBaby() && !GameplayConfig.MILK_BABIES.get())
+                || !stack.is(Items.BUCKET)) return;
 
         var player = event.getEntity();
         if (!event.getLevel().isClientSide) {
@@ -202,8 +202,9 @@ public final class SnifferMilk {
         var player = event.getEntity();
         CompoundTag data = sniffer.getPersistentData();
         int failures = data.getInt(MATERIAL_FAILURES);
-        if (failures >= MAX_MATERIAL_FAILURES) {
-            player.displayClientMessage(Component.translatable("message.sniffercraft.material_milk.refused"), true);
+        int limit = GameplayConfig.FEED_LIMIT.get();
+        if (limit > 0 && failures >= limit) {
+            player.displayClientMessage(Component.translatable("message.sniffercraft.material_milk.refused", limit), true);
             return InteractionResult.FAIL;
         }
         SnifferStats stats = SnifferStats.ofEntity(sniffer);
@@ -213,21 +214,23 @@ public final class SnifferMilk {
             return InteractionResult.FAIL;
         }
 
-        if (!player.getAbilities().instabuild) {
+        if (GameplayConfig.FEED_CONSUME.get() && !player.getAbilities().instabuild) {
             player.setItemInHand(event.getHand(), ItemUtils.createFilledResult(event.getItemStack(), player,
                     new ItemStack(Items.BUCKET)));
         }
         event.getLevel().playSound(null, sniffer, SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 1.0F, 1.0F);
-        if (sniffer.getRandom().nextFloat() < MATERIAL_CONVERSION_CHANCE) {
+        if (sniffer.getRandom().nextFloat() < GameplayConfig.FEED_CHANCE.get()) {
             stats.withProduct(material).writeToEntity(sniffer);
             data.remove(MATERIAL_FAILURES);
             player.displayClientMessage(Component.translatable("message.sniffercraft.material_milk.converted",
                     getCompoundName(material)), true);
         } else {
-            failures++;
+            if (failures < Integer.MAX_VALUE) failures++;
             data.putInt(MATERIAL_FAILURES, failures);
-            player.displayClientMessage(Component.translatable("message.sniffercraft.material_milk.failed",
-                    failures, MAX_MATERIAL_FAILURES), true);
+            Component failure = limit > 0
+                    ? Component.translatable("message.sniffercraft.material_milk.failed", failures, limit)
+                    : Component.translatable("message.sniffercraft.material_milk.failed_unlimited");
+            player.displayClientMessage(failure, true);
         }
         return InteractionResult.CONSUME;
     }

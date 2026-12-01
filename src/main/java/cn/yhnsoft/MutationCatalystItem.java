@@ -35,16 +35,22 @@ public final class MutationCatalystItem extends Item {
 
     @Nullable
     private static ResourceLocation targetProduct(ItemStack stack) {
-        if (!stack.is(SnifferCraft.MUTATION_CATALYST.get())) return null;
+        if (!hasTarget(stack)) return null;
+        return SnifferProducts.availableProduct(ResourceLocation.tryParse(stack.getTag().getString(TARGET_PRODUCT_TAG)));
+    }
+
+    private static boolean hasTarget(ItemStack stack) {
         var tag = stack.getTag();
-        if (tag == null || !tag.contains(TARGET_PRODUCT_TAG, Tag.TAG_STRING)) return null;
-        return SnifferProducts.normalize(ResourceLocation.tryParse(tag.getString(TARGET_PRODUCT_TAG)));
+        return tag != null && tag.contains(TARGET_PRODUCT_TAG, Tag.TAG_STRING);
     }
 
     @Override
     public Component getName(ItemStack stack) {
         ResourceLocation product = targetProduct(stack);
-        if (product == null) return super.getName(stack);
+        if (product == null) {
+            return hasTarget(stack) ? Component.translatable("item.sniffercraft.mutation_catalyst.unavailable")
+                    : super.getName(stack);
+        }
 
         Component material = SnifferStats.DEFAULT_PRODUCT.equals(product)
                 ? SnifferMilk.getFluidName(product) : SnifferProducts.compoundMaterialName(product);
@@ -54,12 +60,14 @@ public final class MutationCatalystItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target,
             net.minecraft.world.InteractionHand hand) {
-        if (!(target instanceof Sniffer sniffer)) {
+        if (!GameplayConfig.CATALYSTS.get() || !(target instanceof Sniffer sniffer)) {
             return InteractionResult.PASS;
         }
+        ResourceLocation product = targetProduct(stack);
+        if (product == null && hasTarget(stack)) return InteractionResult.FAIL;
+
         if (!player.level().isClientSide) {
             SnifferStats current = SnifferStats.ofEntity(sniffer);
-            ResourceLocation product = targetProduct(stack);
             if (product == null) {
                 product = SnifferProducts.randomCatalystProduct(player.level().getRandom());
             }
@@ -76,6 +84,11 @@ public final class MutationCatalystItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         ResourceLocation product = targetProduct(stack);
+        if (product == null && hasTarget(stack)) {
+            tooltip.add(Component.translatable("item.sniffercraft.mutation_catalyst.unavailable.tooltip")
+                    .withStyle(ChatFormatting.GRAY));
+            return;
+        }
         var description = product == null
                 ? Component.translatable("item.sniffercraft.mutation_catalyst.tooltip")
                 : Component.translatable("item.sniffercraft.mutation_catalyst.targeted.tooltip",

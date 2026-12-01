@@ -1,5 +1,6 @@
 package cn.yhnsoft.sniffer;
 
+import cn.yhnsoft.GameplayConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -24,6 +25,7 @@ public final class SnifferEggLootModifier extends LootModifier {
 
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
+        if (!GameplayConfig.TRAITS_ENABLED.get() || !GameplayConfig.ARCHAEOLOGY_ENABLED.get()) return generatedLoot;
         for (ItemStack stack : generatedLoot) {
             if (stack.is(Items.SNIFFER_EGG) && SnifferStats.fromItem(stack) == null) {
                 SnifferStats.randomEgg(context.getRandom()).writeToItem(stack);
