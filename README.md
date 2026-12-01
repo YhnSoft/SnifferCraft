@@ -115,3 +115,7 @@ Linux 或 macOS：
 ```
 
 `build` 生成可安装的 `build/libs/sniffercraft-1.0.0.jar`。在开发实例中使用 Mekanism 时，可将项目配置的 `mekanism-1.20.1-10.4.16.80.jar` 放入 `libs/`。
+
+## 许可证
+
+SnifferCraft 使用 [MIT 许可证](LICENCE)。[LICENSE.txt](LICENSE.txt) 记录 Minecraft Forge 和 Forge Mod Loader 的上游许可。
