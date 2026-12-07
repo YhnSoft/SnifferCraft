@@ -59,7 +59,7 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
     private final FluidTank inputTank = new MachineFluidTank(GameplayConfig.SEPARATOR_TANK::get,
             MilkSeparatorBlockEntity::isSnifferMilk, this::setChanged);
     private final FluidTank outputTank = new MachineFluidTank(GameplayConfig.SEPARATOR_TANK::get,
-            MilkSeparatorBlockEntity::isSnifferMilk, this::setChanged);
+            stack -> true, this::setChanged);
     private ResourceLocation product = SnifferStats.DEFAULT_PRODUCT;
     private LazyOptional<IItemHandler> itemCapability = LazyOptional.of(() -> items);
 
@@ -136,6 +136,18 @@ public final class MilkSeparatorBlockEntity extends BlockEntity implements MenuP
 
     private void processBucket() {
         if (inputTank.isEmpty()) return;
+        if (SnifferProducts.directFluid(product) != null) {
+            // Tanks saved before a product became direct can release the original volume without processing it.
+            FluidStack output = SnifferMilk.createProductFluid(product, inputTank.getFluidAmount());
+            int moved = outputTank.fill(output, IFluidHandler.FluidAction.EXECUTE);
+            if (moved > 0) {
+                inputTank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
+                processTicks = 0;
+                if (inputTank.isEmpty()) product = SnifferStats.DEFAULT_PRODUCT;
+                setChanged();
+            }
+            return;
+        }
         SeparationRecipe recipe = SeparationRecipe.find(product);
         if (recipe == null || inputTank.getFluidAmount() < recipe.inputMb()
                 || energy.getEnergyStored() < recipe.powerPerTick()) return;

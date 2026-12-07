@@ -81,7 +81,7 @@ final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider 
         if (stack.isEmpty()) return null;
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         ResourceLocation product = SnifferProducts.normalize(itemId);
-        return SnifferProducts.canAlchemyProduce(product) && SnifferProducts.separationItem(product) == stack.getItem()
+        return SnifferProducts.canAlchemyProduce(product) && SnifferProducts.catalystItem(product) == stack.getItem()
                 ? product : null;
     }
 
@@ -130,7 +130,7 @@ final class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider 
 
         AlchemyFeedback feedback = AlchemyRecipe.evaluate(expected, supplied);
         boolean correct = feedback.blue() == inputs.length;
-        FluidStack result = correct ? SnifferMilk.createFluid(product, outputAmount)
+        FluidStack result = correct ? SnifferMilk.createProductFluid(product, outputAmount)
                 : GameplayConfig.ALCHEMY_FEEDBACK.get() ? SnifferMilk.createStrangeMilk(feedback, outputAmount)
                 : FluidStack.EMPTY;
         if (!result.isEmpty() && output.fill(result, IFluidHandler.FluidAction.SIMULATE) != outputAmount) return false;

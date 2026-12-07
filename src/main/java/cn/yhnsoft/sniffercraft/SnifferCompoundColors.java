@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeItem;
@@ -65,7 +64,7 @@ public final class SnifferCompoundColors {
     private static int color(ItemStack stack, int layer) {
         if (layer != 1 && layer != 2) return -1;
         ResourceLocation product = SnifferMilk.getProduct(stack);
-        Item item = BuiltInRegistries.ITEM.get(product);
+        Item item = SnifferProducts.catalystItem(product);
         if (item instanceof DyeItem dye) {
             float[] rgb = dye.getDyeColor().getTextureDiffuseColors();
             return 0xFF000000 | Math.round(rgb[0] * 255) << 16

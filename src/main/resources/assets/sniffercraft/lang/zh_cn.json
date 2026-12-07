@@ -1,4 +1,10 @@
 {
+  "block.sniffercraft.sniffer_altar": "嗅探兽祭坛",
+  "message.sniffercraft.sniffer_altar.traits": "只有产量、生产速度和成长速度均为 100 的嗅探兽蛋才能启动祭坛",
+  "message.sniffercraft.sniffer_altar.missing_boss": "找不到嗅探兽首领，请安装 SnifferBoss",
+  "message.sniffercraft.sniffer_altar.blocked": "祭坛上方空间不足，或已有首领挡在祭坛上",
+  "message.sniffercraft.sniffer_altar.failed": "召唤未完成，嗅探兽蛋已保留",
+  "message.sniffercraft.sniffer_altar.summoned": "嗅探兽首领已被召唤",
   "itemGroup.sniffercraft.main": "嗅探工艺",
   "message.sniffercraft.config.recovery": "嗅探工艺已从配置错误中恢复：%s。详情见游戏或服务器日志。",
   "item.sniffercraft.sniffer_milk_bucket": "嗅探兽奶桶",

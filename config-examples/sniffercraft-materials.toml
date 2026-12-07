@@ -11,6 +11,9 @@ disabledBuiltInMaterials = []
 # Installed item IDs to add as custom milk products.
 customMaterials = []
 
+# Registered fluid IDs that sniffers produce directly. Each fluid needs a bucket item.
+directFluids = []
+
 # Entries can set archaeology, alchemy and breeding for each product.
 # hybridRecipes lists unordered pairs of parent product IDs.
 # Example: [{ item = "minecraft:diamond", archaeology = false, alchemy = true, breeding = true, hybridRecipes = ["minecraft:red_dye,minecraft:blue_dye", "minecraft:green_dye,minecraft:white_dye"] }]

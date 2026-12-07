@@ -32,6 +32,7 @@ public final class MilkSeparatorScreen extends AbstractContainerScreen<MilkSepar
     private static final int TANK_WIDTH = 12;
     private static final int TANK_HEIGHT = 48;
     private static final int ICON_SIZE = 48;
+    private static final int ICON_TEXTURE_SIZE = 16;
     private static final int FLOW_CENTER_Y = TANK_Y + TANK_HEIGHT / 2;
     private static final int GAUGE_WIDTH = 48;
     private static final int GAUGE_X = (MilkSeparatorMenu.WIDTH - GAUGE_WIDTH) / 2;
@@ -64,7 +65,7 @@ public final class MilkSeparatorScreen extends AbstractContainerScreen<MilkSepar
 
         drawGauges(g, x + GAUGE_X, y + GAUGE_Y);
         g.blit(CENTER_ICON, x + (imageWidth - ICON_SIZE) / 2, y + FLOW_CENTER_Y - ICON_SIZE / 2,
-                ICON_SIZE, ICON_SIZE, 0, 0, 16, 16, 16, 16);
+                ICON_SIZE, ICON_SIZE, 0, 0, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE);
         drawTank(g, x + INPUT_TANK_X, y + TANK_Y, menu.getInputAmount());
         drawTank(g, x + OUTPUT_TANK_X, y + TANK_Y, menu.getOutputAmount());
         for (int[] slot : MilkSeparatorMenu.MACHINE_POSITIONS) {

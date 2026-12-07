@@ -5,6 +5,7 @@ import cn.yhnsoft.sniffercraft.sniffer.SnifferProducts;
 import cn.yhnsoft.sniffercraft.sniffer.SnifferStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.animal.sniffer.Sniffer;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -33,6 +35,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidType;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -55,9 +58,10 @@ public final class SnifferMilk {
             () -> new FluidType(FluidType.Properties.create().sound(SoundActions.BUCKET_FILL, SoundEvents.COW_MILK)) {
                 @Override
                 public ItemStack getBucket(FluidStack stack) {
-                    ItemStack bucket = createBucket(getProduct(stack));
                     AlchemyFeedback feedback = getFeedback(stack);
-                    if (feedback != null) bucket.getOrCreateTag().put(FEEDBACK_TAG, feedback.save());
+                    if (feedback == null) return collectProduct(getProduct(stack));
+                    ItemStack bucket = createBucket(SnifferStats.DEFAULT_PRODUCT);
+                    bucket.getOrCreateTag().put(FEEDBACK_TAG, feedback.save());
                     return bucket;
                 }
 
@@ -96,10 +100,18 @@ public final class SnifferMilk {
     }
 
     public static ResourceLocation getProduct(ItemStack bucket) {
+        if (bucket.getItem() instanceof BucketItem) {
+            ResourceLocation id = SnifferProducts.directFluidProduct(bucket.getItem());
+            return id == null ? SnifferStats.DEFAULT_PRODUCT : id;
+        }
         return readProduct(bucket.getTag());
     }
 
     public static ResourceLocation getProduct(FluidStack milk) {
+        if (!milk.isEmpty() && milk.getFluid() != FLUID.get()) {
+            ResourceLocation id = BuiltInRegistries.FLUID.getKey(milk.getFluid());
+            return SnifferProducts.directFluid(id) == null ? SnifferStats.DEFAULT_PRODUCT : id;
+        }
         return readProduct(milk.getTag());
     }
 
@@ -116,7 +128,19 @@ public final class SnifferMilk {
     }
 
     static Component getCompoundName(ResourceLocation product) {
+        if (SnifferProducts.directFluid(product) != null) return SnifferProducts.compoundMaterialName(product);
         return Component.translatable("item.sniffercraft.sniffer_compound", SnifferProducts.compoundMaterialName(product));
+    }
+
+    private static ItemStack collectProduct(ResourceLocation product) {
+        Fluid fluid = SnifferProducts.directFluid(product);
+        return fluid == null ? createBucket(product)
+                : FluidUtil.getFilledBucket(new FluidStack(fluid, FluidType.BUCKET_VOLUME));
+    }
+
+    public static FluidStack createProductFluid(ResourceLocation product, int amount) {
+        Fluid fluid = SnifferProducts.directFluid(product);
+        return fluid == null ? createFluid(product, amount) : new FluidStack(fluid, amount);
     }
 
     public static FluidStack createFluid(ResourceLocation product, int amount) {
@@ -130,7 +154,7 @@ public final class SnifferMilk {
 
     static FluidStack createFluid(ItemStack bucket, int amount) {
         AlchemyFeedback feedback = getFeedback(bucket);
-        return feedback == null ? createFluid(getProduct(bucket), amount) : createStrangeMilk(feedback, amount);
+        return feedback == null ? createProductFluid(getProduct(bucket), amount) : createStrangeMilk(feedback, amount);
     }
 
     public static FluidStack createStrangeMilk(AlchemyFeedback feedback, int amount) {
@@ -176,7 +200,8 @@ public final class SnifferMilk {
         }
 
         ItemStack stack = event.getItemStack();
-        if (GameplayConfig.ENABLE_FEED.get() && stack.is(BUCKET.get()) && isMaterialMilk(stack)) {
+        if (GameplayConfig.ENABLE_FEED.get() && (stack.is(BUCKET.get()) || stack.getItem() instanceof BucketItem)
+                && isMaterialMilk(stack)) {
             InteractionResult result = event.getLevel().isClientSide
                     ? InteractionResult.SUCCESS : feedMaterialMilk(event, sniffer, getProduct(stack));
             event.setCancellationResult(result);
@@ -189,7 +214,7 @@ public final class SnifferMilk {
         var player = event.getEntity();
         if (!event.getLevel().isClientSide) {
             event.getLevel().playSound(null, sniffer, SoundEvents.COW_MILK, SoundSource.NEUTRAL, 1.0F, 1.0F);
-            ItemStack product = createBucket(SnifferStats.ofEntity(sniffer).product());
+            ItemStack product = collectProduct(SnifferStats.ofEntity(sniffer).product());
             ItemStack filled = ItemUtils.createFilledResult(event.getItemStack(), player, product);
             player.setItemInHand(event.getHand(), filled);
         }

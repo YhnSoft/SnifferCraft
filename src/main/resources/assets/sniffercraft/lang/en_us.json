@@ -1,4 +1,10 @@
 {
+  "block.sniffercraft.sniffer_altar": "Sniffer Altar",
+  "message.sniffercraft.sniffer_altar.traits": "The egg needs 100 yield, 100 production speed, and 100 growth speed.",
+  "message.sniffercraft.sniffer_altar.missing_boss": "Install SnifferBoss to summon the boss.",
+  "message.sniffercraft.sniffer_altar.blocked": "Clear the space above the altar.",
+  "message.sniffercraft.sniffer_altar.failed": "The summon failed and the egg was kept.",
+  "message.sniffercraft.sniffer_altar.summoned": "The Sniffer Boss has been summoned.",
   "itemGroup.sniffercraft.main": "SnifferCraft",
   "message.sniffercraft.config.recovery": "SnifferCraft recovered from a configuration error: %s. See the game or server log for details.",
   "item.sniffercraft.sniffer_milk_bucket": "Sniffer Milk Bucket",

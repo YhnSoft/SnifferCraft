@@ -17,6 +17,11 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 public final class IncubatorScreen extends AbstractContainerScreen<IncubatorMenu> {
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(
             SnifferCraft.MODID, "textures/gui/sniffer_incubator.png");
+    private static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(
+            SnifferCraft.MODID, "textures/gui/sniffer_incubator_icon.png");
+    private static final int ICON_TEXTURE_SIZE = 16;
+    private static final int ICON_SIZE = 32;
+    private static final int ICON_Y = 26;
 
     private static final int FE_X = 150;
     private static final int FE_Y = 22;
@@ -53,6 +58,8 @@ public final class IncubatorScreen extends AbstractContainerScreen<IncubatorMenu
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
+        graphics.blit(ICON, leftPos + (imageWidth - ICON_SIZE) / 2, topPos + ICON_Y,
+                ICON_SIZE, ICON_SIZE, 0, 0, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE);
         float target = (float) menu.getEnergyStored() * FE_HEIGHT / GameplayConfig.INCUBATOR_CAPACITY.get();
         if (displayedFill < 0) {
             displayedFill = target;

@@ -1,6 +1,7 @@
 package cn.yhnsoft.sniffercraft;
 
 import cn.yhnsoft.sniffercraft.alchemy.AlchemyTable;
+import cn.yhnsoft.sniffercraft.altar.SnifferAltarBlock;
 import cn.yhnsoft.sniffercraft.incubator.SnifferIncubator;
 import cn.yhnsoft.sniffercraft.sniffer.SnifferTraits;
 import cn.yhnsoft.sniffercraft.sniffer.SnifferEggNetwork;
@@ -57,6 +58,11 @@ public class SnifferCraft
     public static final RegistryObject<Block> EXAMPLE_BLOCK = BLOCKS.register("example_block", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)));
     // Creates a new BlockItem with the id "sniffercraft:example_block", combining the namespace and path
     public static final RegistryObject<Item> EXAMPLE_BLOCK_ITEM = ITEMS.register("example_block", () -> new BlockItem(EXAMPLE_BLOCK.get(), new Item.Properties()));
+    public static final RegistryObject<Block> SNIFFER_ALTAR = BLOCKS.register("sniffer_altar",
+            () -> new SnifferAltarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND)
+                    .strength(3.5F, 6.0F).requiresCorrectToolForDrops().noOcclusion()));
+    public static final RegistryObject<Item> SNIFFER_ALTAR_ITEM = ITEMS.register("sniffer_altar",
+            () -> new BlockItem(SNIFFER_ALTAR.get(), new Item.Properties()));
     public static final RegistryObject<Item> MUTATION_CATALYST = ITEMS.register("mutation_catalyst",
             () -> new MutationCatalystItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> TORCHFLOWER_SALAD = ITEMS.register("torchflower_salad",
@@ -83,6 +89,7 @@ public class SnifferCraft
                 output.accept(SnifferIncubator.ITEM.get());
                 output.accept(MilkSeparator.ITEM.get());
                 output.accept(AlchemyTable.ITEM.get());
+                output.accept(SNIFFER_ALTAR_ITEM.get());
                 output.accept(SnifferIncubator.SPEED_CARD.get());
                 var products = SnifferProducts.catalystProducts();
                 for (var product : products) {

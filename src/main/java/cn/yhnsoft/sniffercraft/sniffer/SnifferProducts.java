@@ -15,16 +15,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 /** Product choices: sniffer milk, vanilla dyes, and the fixed AllTheOres material list. */
 public final class SnifferProducts {
+    private static final int FLUID_CODE_FLAG = 1 << 30;
     private static final List<Item> ALL_COLORS = List.of(
             Items.WHITE_DYE, Items.ORANGE_DYE, Items.MAGENTA_DYE, Items.LIGHT_BLUE_DYE,
             Items.YELLOW_DYE, Items.LIME_DYE, Items.PINK_DYE, Items.GRAY_DYE,
@@ -99,6 +103,9 @@ public final class SnifferProducts {
                 products.add(id);
             }
         }
+        for (ResourceLocation id : settings.directFluids()) {
+            if (directFluid(id) != null) products.add(id);
+        }
         return List.copyOf(products);
     }
 
@@ -116,7 +123,27 @@ public final class SnifferProducts {
     }
 
     public static boolean isCustomProduct(ResourceLocation product) {
-        return customItem(product, MaterialConfig.settings()) != Items.AIR;
+        return directFluid(product) != null || customItem(product, MaterialConfig.settings()) != Items.AIR;
+    }
+
+    @Nullable
+    public static Fluid directFluid(@Nullable ResourceLocation id) {
+        if (id == null || SnifferStats.DEFAULT_PRODUCT.equals(id)
+                || !MaterialConfig.settings().directFluids().contains(id)) return null;
+        Fluid fluid = BuiltInRegistries.FLUID.get(id);
+        return fluid != Fluids.EMPTY && fluid.getBucket() != Items.AIR ? fluid : null;
+    }
+
+    @Nullable
+    public static ResourceLocation directFluidProduct(Item item) {
+        if (!(item instanceof BucketItem bucket)) return null;
+        ResourceLocation id = BuiltInRegistries.FLUID.getKey(bucket.getFluid());
+        return directFluid(id) == null ? null : id;
+    }
+
+    public static Item catalystItem(ResourceLocation product) {
+        Fluid fluid = directFluid(product);
+        return fluid == null ? separationItem(product) : fluid.getBucket();
     }
 
     private static Item customItem(ResourceLocation product, MaterialConfig.Settings settings) {
@@ -132,6 +159,8 @@ public final class SnifferProducts {
 
     public static int productCode(ResourceLocation product) {
         product = normalize(product);
+        Fluid fluid = directFluid(product);
+        if (fluid != null) return FLUID_CODE_FLAG | BuiltInRegistries.FLUID.getId(fluid);
         int dye = dyeIndex(product);
         if (dye >= 0) return dye + 1;
         Item custom = customItem(product, MaterialConfig.settings());
@@ -146,6 +175,11 @@ public final class SnifferProducts {
             Item item = BuiltInRegistries.ITEM.byId(~code);
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             return isCustomProduct(id) ? id : SnifferStats.DEFAULT_PRODUCT;
+        }
+        if ((code & FLUID_CODE_FLAG) != 0) {
+            Fluid fluid = BuiltInRegistries.FLUID.byId(code & ~FLUID_CODE_FLAG);
+            return fluid == null ? SnifferStats.DEFAULT_PRODUCT
+                    : normalize(BuiltInRegistries.FLUID.getKey(fluid));
         }
         if (code == 0) return SnifferStats.DEFAULT_PRODUCT;
         if (code <= dyeCount()) return normalize(dyeProduct(code - 1));
@@ -298,6 +332,8 @@ public final class SnifferProducts {
         if (SnifferStats.DEFAULT_PRODUCT.equals(id)) {
             return Component.translatable("fluid_type.sniffercraft.sniffer_milk");
         }
+        Fluid fluid = directFluid(id);
+        if (fluid != null) return fluid.getFluidType().getDescription();
         SnifferMaterial material = SnifferMaterial.byProduct(id);
         return material == null ? BuiltInRegistries.ITEM.get(id).getDescription() : material.displayName();
     }
@@ -328,12 +364,17 @@ public final class SnifferProducts {
 
         MaterialConfig.Settings settings = MaterialConfig.settings();
         if (customItem(id, settings) != Items.AIR) return id;
+        if (directFluid(id) != null) return id;
+        ResourceLocation fluidId = directFluidProduct(BuiltInRegistries.ITEM.get(id));
+        if (fluidId != null) return fluidId;
         SnifferMaterial material = SnifferMaterial.byProduct(id);
         if (material == null) material = SnifferMaterial.fromLegacyItem(id);
         return resolveBuiltIn(material, settings);
     }
 
     public static Component compoundMaterialName(ResourceLocation id) {
+        Fluid fluid = directFluid(id);
+        if (fluid != null) return fluid.getFluidType().getDescription();
         SnifferMaterial material = SnifferMaterial.byProduct(id);
         if (material != null) return material.displayName();
         Item item = BuiltInRegistries.ITEM.get(id);

@@ -25,9 +25,10 @@ public final class MaterialConfig {
     private static final ForgeConfigSpec.BooleanValue BUILT_INS;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> DISABLED;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> CUSTOM;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> DIRECT_FLUIDS;
     private static final ForgeConfigSpec.ConfigValue<List<? extends UnmodifiableConfig>> ACQUISITION;
     private static final Acquisition DEFAULT_ACQUISITION = new Acquisition(null, true, true, List.of());
-    private static final Settings DEFAULT = new Settings(true, Set.of(), Set.of(), Map.of());
+    private static final Settings DEFAULT = new Settings(true, Set.of(), Set.of(), Set.of(), Map.of());
     private static volatile Snapshot local;
     private static volatile Snapshot remote;
     private static volatile String recoveryWarning;
@@ -44,6 +45,8 @@ public final class MaterialConfig {
                         "Example: [\"minecraft:amethyst_shard\", \"minecraft:echo_shard\"]",
                         "IDs for items that are not installed are ignored.")
                 .defineListAllowEmpty("customMaterials", List.<String>of(), MaterialConfig::validId);
+        DIRECT_FLUIDS = builder.comment("Registered fluid IDs to produce directly. Each fluid needs a bucket item.")
+                .defineListAllowEmpty("directFluids", List.<String>of(), MaterialConfig::validId);
         ACQUISITION = builder.comment(
                         "Per-product ways to obtain milk, using inline tables with an item ID.",
                         "Optional keys: archaeology, alchemy, breeding, hybridRecipes.",
@@ -62,7 +65,8 @@ public final class MaterialConfig {
                               List<ParentPair> hybridRecipes) {}
 
     public record Settings(boolean enableBuiltInMaterials, Set<ResourceLocation> disabledBuiltInMaterials,
-                           Set<ResourceLocation> customMaterials, Map<ResourceLocation, Acquisition> acquisition) {
+                           Set<ResourceLocation> customMaterials, Set<ResourceLocation> directFluids,
+                           Map<ResourceLocation, Acquisition> acquisition) {
         public boolean enablesBuiltIn(ResourceLocation item) {
             return enableBuiltInMaterials && !disabledBuiltInMaterials.contains(item);
         }
@@ -132,6 +136,7 @@ public final class MaterialConfig {
         return new Settings(values.getOrElse(BUILT_INS.getPath(), BUILT_INS.getDefault()),
                 ids(values.getOrElse(DISABLED.getPath(), DISABLED.getDefault())),
                 ids(values.getOrElse(CUSTOM.getPath(), CUSTOM.getDefault())),
+                ids(values.getOrElse(DIRECT_FLUIDS.getPath(), DIRECT_FLUIDS.getDefault())),
                 acquisitionRules(values.getOrElse(ACQUISITION.getPath(), ACQUISITION.getDefault())));
     }
 
